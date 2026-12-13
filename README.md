@@ -38,9 +38,9 @@ The system runs entirely on **local open-source models** through Ollama on a 4 G
 | :-: | :--- | :--- | :--- |
 | 1 | **Protected Demo Agent** | A small email and document assistant that proposes send, forward, delete and upload actions. It gives a realistic target, so an injected email can be shown end to end. | Planned |
 | 2 | **Attack Lab** | Pick an attack from the benchmarks or write your own, run it with protection **on** and **off**, and compare the two runs side by side. | Planned |
-| 3 | **Defense Engine** | Layered defense with a causal check. Blocks the action, or sanitizes the content and continues the task. | Core engine built (`layer0`–`layer5`, `adaptishield_pipeline.py`); service wrapper planned |
-| 4 | **Live Defense Monitor** | A web dashboard that shows each stage's verdict live over WebSockets, plus replay of recorded episodes. | Planned |
-| 5 | **Admin Console & Analytics** | Review, approve or reject the adaptive component's proposed changes. Charts of detection, false-alarm and task-completion rates per attack type. | Approval logic built (`layer5/`); web console planned |
+| 3 | **Defense Engine** | Layered defense with a causal check. Blocks the action, or sanitizes the content and continues the task. | Built and tested (`layer0`–`layer5`, `adaptishield_pipeline.py`). Runs as a FastAPI service with live stage events (`backend/`) |
+| 4 | **Live Defense Monitor** | A web dashboard that shows each stage's verdict live over WebSockets, plus replay of recorded episodes. | Backend stream and replay API built (`WS /ws/episodes`, `GET /api/episodes/{id}`); dashboard planned |
+| 5 | **Admin Console & Analytics** | Review, approve or reject the adaptive component's proposed changes. Charts of detection, false-alarm and task-completion rates per attack type. | Approval logic built (`layer5/`) and served over the API (`/api/proposals`, `/api/analytics/summary`); web console planned |
 
 See the project website source in [docs/](docs/) for how the system works. To preview it, run `mkdocs serve`.
 
@@ -75,7 +75,7 @@ FYP/                       Proposal, presentations, Gantt chart, supervisor feed
 design/                    Frontend design: animated UI mockup + design system, motion and screen specs
 docs/                      Source of the project website (build with mkdocs)
 
-backend/                   Agreed API, event and database contracts; FastAPI service planned (Phase 2)
+backend/                   FastAPI service: REST API, live WebSocket, JWT roles, PostgreSQL + Alembic (Phase 2)
 agent/                     Scaffold; Module 1, the Protected Demo Agent, planned (Phase 3)
 attack_lab/                Scaffold; Module 2, attack scenarios and on/off comparison, planned (Phase 3)
 frontend/                  Scaffold; React app planned (Phases 3 and 4)
@@ -103,7 +103,7 @@ ollama pull qwen2.5:3b
 ### Run
 
 ```bash
-# Test suite: deterministic, no Ollama needed, about 8 seconds
+# Test suite: deterministic, no Ollama or PostgreSQL needed, about 35 seconds
 python -m pytest tests/ -q
 
 # Defense Engine demo on sample cases (needs Ollama)
@@ -118,7 +118,19 @@ python -m layer5.review --list
 python -m evaluation.train_classifier
 ```
 
-Backend, frontend and Docker Compose commands will be added here as those modules are built (see [Phase.md](.agent/project/Phase.md)).
+### Backend
+
+The backend wraps the engine in a FastAPI service with PostgreSQL. Setup, the endpoint list and both ways to run it (locally, or with `docker compose up`) are in [backend/README.md](backend/README.md). In short:
+
+```bash
+cp .env.example .env            # set JWT_SECRET and the database password
+alembic upgrade head
+python -m backend.create_admin --name Admin --email admin@example.com
+python -m backend.seed_attacks
+uvicorn backend.main:app --host 127.0.0.1 --port 8000   # API docs at /docs
+```
+
+Frontend commands will be added here when that module is built (see [Phase.md](.agent/project/Phase.md)).
 
 ## Datasets
 
@@ -149,6 +161,8 @@ Three setups run on the same data: **no defense**, a **prompt-level defense** (S
 | [Design.md](.agent/project/Design.md) | Why the system is built this way |
 | [Rules.md](.agent/project/Rules.md) | Rules every contributor must follow |
 | [Phase.md](.agent/project/Phase.md) | Project phases, timeline and task checklist |
+| [Phase2_Plan.md](.agent/project/Phase2_Plan.md) | Phase 2 execution plan: milestones M0–M10 with files, steps and checks |
+| [Phase3_Plan.md](.agent/project/Phase3_Plan.md) | Phase 3 execution plan: demo agent, Attack Lab and frontend scaffold (P0–P9) |
 | [design/](design/README.md) | Frontend design: animated mockup, design system, motion spec, screen specs, React plan |
 | [FYP/](FYP/) | Proposal, presentation, Gantt chart, supervisor feedback, SRS, system design, Phase 2 plan and literature review |
 

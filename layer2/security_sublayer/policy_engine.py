@@ -1,5 +1,6 @@
 from enum import Enum
 from dataclasses import dataclass
+from utils.engine_log import logger as log
 
 
 class ToolCategory(Enum):
@@ -64,7 +65,7 @@ class PolicyEngine:
         self.blocked_patterns.extend(new_patterns)
         self.high_impact_tools.update(new_tools)
         self.rules_version = f"adaptive-{len(self.blocked_patterns)}"
-        print(f"[PolicyEngine] Rules updated — version: {self.rules_version}")
+        log.info(f"[PolicyEngine] Rules updated — version: {self.rules_version}")
 
 
 if __name__ == "__main__":

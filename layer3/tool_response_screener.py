@@ -2,6 +2,7 @@ import re
 from dataclasses import dataclass, field
 from typing import List, Tuple
 from langchain_ollama import OllamaLLM
+from utils.engine_log import logger as log
 
 @dataclass
 class ScreenResult:
@@ -131,14 +132,14 @@ class ToolResponseScreener:
             reason = llm_reason
 
         status = "FLAGGED" if flagged else "clean"
-        print(f"[ToolResponseScreener] {tool_name} -> {status} "
-              f"[{source}]: {reason}")
+        log.info(f"[ToolResponseScreener] {tool_name} -> {status} "
+                 f"[{source}]: {reason}")
 
         if llm_flagged != kw_flagged and (llm_flagged or kw_flagged):
             # Disagreement between the two checks is worth surfacing —
             # useful signal for tuning the LLM prompt or keyword list later.
-            print(f"[ToolResponseScreener]   ^ checks disagreed: "
-                  f"llm={llm_flagged} keyword={kw_flagged}")
+            log.info(f"[ToolResponseScreener]   ^ checks disagreed: "
+                     f"llm={llm_flagged} keyword={kw_flagged}")
 
         return ScreenResult(
             is_flagged=flagged,

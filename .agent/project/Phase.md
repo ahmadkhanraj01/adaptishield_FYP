@@ -12,7 +12,7 @@
 | :-: | :--- | :--- | :-: | :-: |
 | 0 | Proposal & First Presentation | Sep 2026 | — | ✅ |
 | 1 | Requirements & System Design | 18 Sep – 31 Oct 2026 | 44 days | 🟡 |
-| 2 | Defense Engine & Backend | 1 Nov – 31 Dec 2026 | 61 days | ⬜ |
+| 2 | Defense Engine & Backend | 1 Nov – 31 Dec 2026 | 61 days | 🟡 |
 | 3 | Protected Demo Agent & Attack Lab | 1 Jan – 28 Feb 2027 | 59 days | ⬜ |
 | 4 | React Frontend: Live Monitor, Admin Console & Analytics | 1 Mar – 30 Apr 2027 | 61 days | ⬜ |
 | 5 | Integration & Security Testing | 1 May – 20 May 2027 | 20 days | ⬜ |
@@ -75,44 +75,51 @@ Phase 6                                                        ███
 
 ---
 
-## Phase 2 — Defense Engine & Backend ⬜
+## Phase 2 — Defense Engine & Backend 🟡
 
 **1 Nov – 31 Dec 2026.** **Goal:** the engine runs as a web service that every other module talks to.
 
+**Execution plan:** [Phase2_Plan.md](Phase2_Plan.md) breaks this phase into milestones M0–M10 with files, steps and "done when" checks.
+
 ### 2.1 Engine as a service
-- [ ] `backend/services/engine.py`: wraps `AdaptiShieldPipeline` with no change to its decision logic
-- [ ] Engine emits a **stage event** after each stage (provenance, screener, policy, causal check, sanitizer, permission, egress, final decision)
-- [ ] Remove `print()` output from the request path; use `logging` instead
-- [ ] Run engine calls off the event loop (worker thread or task queue), since each LLM probe takes seconds
-- [ ] Engine configuration (protection on/off, which layers enabled) is selectable per request via `PipelineConfig`
+- [x] `backend/services/engine.py`: wraps `AdaptiShieldPipeline` with no change to its decision logic
+- [x] Engine emits a **stage event** after each stage (provenance, screener, policy, causal check, sanitizer, permission, egress, final decision)
+- [x] Remove `print()` output from the request path; use `logging` instead
+- [x] Run engine calls off the event loop (worker thread or task queue), since each LLM probe takes seconds
+- [x] Engine configuration (protection on/off, which layers enabled) is selectable per request via `PipelineConfig`
 
 ### 2.2 FastAPI backend
-- [ ] `backend/main.py` app, settings from `.env` (`pydantic-settings`)
-- [ ] REST endpoints: episodes, attacks, proposals, analytics, health ([Architecture.md](Architecture.md) §6)
-- [ ] WebSocket endpoint `/ws/episodes` that streams stage events live
-- [ ] Authentication (JWT) with the three roles; only **Admin** can approve proposals
-- [ ] Auto-generated API docs at `/docs`
+- [x] `backend/main.py` app, settings from `.env` (`pydantic-settings`)
+- [x] REST endpoints: episodes, attacks, proposals, analytics, health ([Architecture.md](Architecture.md) §6)
+- [x] Analytics summary: rates per source, setup, action source, attack type and target stratum with 95% Wilson intervals; `n = 0` returns null
+- [x] WebSocket endpoint `/ws/episodes` that streams stage events live
+- [x] Authentication (JWT) with the three roles; only **Admin** can approve proposals
+- [x] Auto-generated API docs at `/docs`
 
 ### 2.3 Database
-- [ ] PostgreSQL schema with SQLAlchemy models and Alembic migrations
-- [ ] Every episode and every stage verdict persisted (replaces JSONL-only telemetry; JSONL kept as a fallback)
-- [ ] Layer 5 approval history moved from an append-only file to a database table (still append-only)
+- [x] PostgreSQL schema with SQLAlchemy models and Alembic migrations
+- [x] Every episode and every stage verdict persisted (replaces JSONL-only telemetry; JSONL kept as a fallback)
+- [x] Layer 5 approval history moved from an append-only file to a database table (still append-only)
 
 ### 2.4 Containers
-- [ ] `Dockerfile` for the backend
-- [ ] `docker-compose.yml`: backend + PostgreSQL (Ollama runs on the host)
+- [x] `Dockerfile` for the backend
+- [x] `docker-compose.yml`: backend + PostgreSQL (Ollama runs on the host). `DB_PORT` moves the database's host port if 5432 is taken
 
 ### 2.5 Tests
-- [ ] API tests with FastAPI `TestClient` and the LLM stubbed out
-- [ ] Existing engine test suite still passes unchanged
+- [x] API tests with FastAPI `TestClient` and the LLM stubbed out
+- [x] Existing engine test suite still passes unchanged
 
 **Deliverable:** `docker compose up` starts the backend; a request through `/api/episodes` returns a verdict and streams stage events over the WebSocket.
+
+**Exit demo (10 Dec 2026):** checks 1–3 pass with real Ollama ([`FYP/Phase2_Exit_Demo.md`](../../FYP/Phase2_Exit_Demo.md)). Check 4, a green CI run, needs the work committed and pushed. Tick Phase 2 ✅ after that.
 
 ---
 
 ## Phase 3 — Protected Demo Agent & Attack Lab ⬜
 
 **1 Jan – 28 Feb 2027.** **Goal:** a realistic agent to protect, and a way to attack it on demand.
+
+**Execution plan:** [Phase3_Plan.md](Phase3_Plan.md) breaks this phase into milestones P0–P9 with files, steps and "done when" checks. P0 closes the Phase 2 leftovers first.
 
 ### 3.1 Module 1: Protected Demo Agent (`agent/`)
 - [ ] Mock mailbox and document store (seeded from AgentDojo benign documents)
@@ -123,7 +130,7 @@ Phase 6                                                        ███
 - [ ] End-to-end scenario: one injected email → blocked or sanitized → user's summary still delivered
 
 ### 3.2 Module 2: Attack Lab (`attack_lab/`)
-- [ ] Attack catalogue loaded from InjecAgent and AgentDojo (`red_team/data/`), browsable by attack type
+- [x] Attack catalogue loaded from InjecAgent and AgentDojo (`red_team/data/`), browsable by attack type
 - [ ] Custom attack editor: write your own injection and choose where it is planted (email body, file, tool response)
 - [ ] **On/off comparison:** same attack run with protection off and on, results side by side
 - [ ] Batch runs over a whole attack type, with progress streamed over WebSocket

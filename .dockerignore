@@ -1,0 +1,20 @@
+# Build context for the backend image. The virtualenv, working logs, generated
+# site and large planning documents are not needed at runtime.
+venv/
+.venv/
+.git/
+.github/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.env
+kaggle.json
+logs/
+site/
+FYP/
+design/
+docs/
+frontend/
+node_modules/

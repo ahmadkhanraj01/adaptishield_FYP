@@ -1,0 +1,1558 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>AdaptiShield — FYP Progress Report &amp; Architecture Status</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    rel="stylesheet"
+    href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Condensed:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap"
+  />
+  <style>
+    :root {
+      --bg: #EDF0F5;
+      --surface: #FFFFFF;
+      --surface-2: #F5F7FA;
+      --ink: #0E1726;
+      --muted: #56647A;
+      --line: #D5DCE7;
+      --accent: #2446C8;
+      --accent-soft: #E3E8FA;
+      --ok: #0E8A5F;
+      --ok-soft: #DCF2E8;
+      --warn: #A96400;
+      --warn-soft: #FBEACB;
+      --bad: #C62F2C;
+      --bad-soft: #F9DFDE;
+      --skip: #606E84;
+      --skip-border: #8B97AA;
+      --skip-soft: #EEF2F7;
+      --shadow: 0 1px 2px rgba(14, 23, 38, 0.06), 0 4px 16px rgba(14, 23, 38, 0.05);
+      --sans: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+      --cond: "IBM Plex Sans Condensed", "IBM Plex Sans", system-ui, sans-serif;
+      --mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      --btn-ink: #FFFFFF;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) {
+        color-scheme: dark;
+        --bg: #090E18;
+        --surface: #111A29;
+        --surface-2: #0D1421;
+        --ink: #E4EAF3;
+        --muted: #93A1B7;
+        --line: #233047;
+        --accent: #7F97FF;
+        --accent-soft: #1A2448;
+        --ok: #3CD398;
+        --ok-soft: #0E2C22;
+        --warn: #F2A83A;
+        --warn-soft: #32230A;
+        --bad: #FF6C66;
+        --bad-soft: #3A1715;
+        --skip: #98A6BD;
+        --skip-border: #56637A;
+        --skip-soft: #141E30;
+        --shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
+        --btn-ink: #0A1024;
+      }
+    }
+
+    :root[data-theme="dark"] {
+      color-scheme: dark;
+      --bg: #090E18;
+      --surface: #111A29;
+      --surface-2: #0D1421;
+      --ink: #E4EAF3;
+      --muted: #93A1B7;
+      --line: #233047;
+      --accent: #7F97FF;
+      --accent-soft: #1A2448;
+      --ok: #3CD398;
+      --ok-soft: #0E2C22;
+      --warn: #F2A83A;
+      --warn-soft: #32230A;
+      --bad: #FF6C66;
+      --bad-soft: #3A1715;
+      --skip: #98A6BD;
+      --skip-border: #56637A;
+      --skip-soft: #141E30;
+      --shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
+      --btn-ink: #0A1024;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--sans);
+      font-size: 14px;
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .wrap {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 28px 24px 56px;
+    }
+
+    /* Header */
+    .report-header {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 20px 24px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 16px;
+      margin-bottom: 18px;
+    }
+
+    .brand-eyebrow {
+      font-family: var(--cond);
+      font-size: 11.5px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--accent);
+      margin: 0 0 4px;
+    }
+
+    h1 {
+      margin: 0 0 6px;
+      font-size: 22px;
+      font-weight: 600;
+      line-height: 1.25;
+      text-wrap: balance;
+    }
+
+    .subtitle {
+      margin: 0;
+      color: var(--muted);
+      font-size: 13.5px;
+      max-width: 68ch;
+    }
+
+    .meta-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 18px;
+      margin-top: 12px;
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+
+    .meta-row strong {
+      color: var(--ink);
+      font-weight: 500;
+    }
+
+    .header-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .btn {
+      appearance: none;
+      font-family: var(--sans);
+      font-size: 13px;
+      font-weight: 500;
+      padding: 8px 13px;
+      min-height: 38px;
+      border-radius: 8px;
+      border: 1px solid var(--line);
+      background: var(--surface);
+      color: var(--ink);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: background-color 150ms ease, border-color 150ms ease;
+    }
+
+    .btn:hover {
+      background: var(--surface-2);
+    }
+
+    .btn.primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: var(--btn-ink);
+    }
+
+    .btn.primary:hover {
+      opacity: 0.92;
+    }
+
+    button:focus-visible, a:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    /* Quick nav */
+    .section-nav {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 18px;
+    }
+
+    .section-nav a {
+      text-decoration: none;
+      color: var(--muted);
+      font-family: var(--cond);
+      font-size: 12.5px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      background: var(--surface);
+      min-height: 34px;
+      display: inline-flex;
+      align-items: center;
+    }
+
+    .section-nav a:hover {
+      color: var(--ink);
+      border-color: var(--accent);
+    }
+
+    /* Summary KPI strip */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .kpi {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 14px 16px;
+    }
+
+    .kpi-label {
+      font-family: var(--cond);
+      font-size: 11.5px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    .kpi-value {
+      font-family: var(--mono);
+      font-size: 20px;
+      font-weight: 500;
+      font-variant-numeric: tabular-nums;
+      margin-bottom: 4px;
+    }
+
+    .kpi-note {
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+
+    /* Cards */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      box-shadow: var(--shadow);
+      margin-bottom: 18px;
+      overflow: hidden;
+    }
+
+    .card-h {
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .card-title {
+      font-family: var(--cond);
+      font-size: 13px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      margin: 0;
+    }
+
+    .card-meta {
+      font-family: var(--mono);
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .card-b {
+      padding: 18px;
+    }
+
+    /* Status chips */
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-family: var(--cond);
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      padding: 3px 8px;
+      border-radius: 999px;
+      border: 1px solid transparent;
+      white-space: nowrap;
+    }
+
+    .chip.done {
+      background: var(--ok-soft);
+      border-color: var(--ok);
+      color: var(--ok);
+    }
+
+    .chip.partial {
+      background: var(--warn-soft);
+      border-color: var(--warn);
+      color: var(--warn);
+    }
+
+    .chip.todo {
+      background: var(--skip-soft);
+      border: 1.5px dotted var(--skip-border);
+      color: var(--skip);
+    }
+
+    /* Diagram controls & legend */
+    .diagram-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      align-items: center;
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .swatch {
+      width: 22px;
+      height: 14px;
+      border-radius: 4px;
+      display: inline-block;
+    }
+
+    .swatch.done {
+      background: var(--ok-soft);
+      border: 2px solid var(--ok);
+    }
+
+    .swatch.partial {
+      background: var(--warn-soft);
+      border: 2px dashed var(--warn);
+    }
+
+    .swatch.todo {
+      background: var(--skip-soft);
+      border: 2px dotted var(--skip-border);
+    }
+
+    .filter-group {
+      display: inline-flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .filter-btn {
+      font-family: var(--cond);
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      padding: 6px 10px;
+      min-height: 34px;
+      border-radius: 7px;
+      border: 1px solid var(--line);
+      background: var(--surface-2);
+      color: var(--muted);
+      cursor: pointer;
+    }
+
+    .filter-btn[aria-pressed="true"] {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    /* Interactive Architecture Block Diagram */
+    .arch-scroll {
+      overflow-x: auto;
+      padding-bottom: 6px;
+    }
+
+    .arch-canvas {
+      min-width: 820px;
+      background: var(--surface-2);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .arch-tier-label {
+      font-family: var(--cond);
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    .arch-row {
+      display: grid;
+      gap: 12px;
+      align-items: stretch;
+    }
+
+    .arch-row.cols-3 {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .arch-row.cols-2 {
+      grid-template-columns: 1fr 1fr;
+    }
+
+    .arch-row.gateway-row {
+      grid-template-columns: 1.05fr 1.65fr 0.9fr;
+    }
+
+    .arch-row.infra-row {
+      grid-template-columns: 1.1fr 1fr 1fr;
+    }
+
+    .arch-connector {
+      display: flex;
+      justify-content: space-around;
+      align-items: center;
+      color: var(--muted);
+      font-family: var(--mono);
+      font-size: 11.5px;
+      padding: 2px 0;
+    }
+
+    .conn-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 2px 10px;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+    }
+
+    .conn-pill.dotted {
+      border-style: dotted;
+      border-width: 1.5px;
+      border-color: var(--skip-border);
+    }
+
+    /* Block styles: solid = completed, dashed = partial, dotted = not completed */
+    .blk {
+      text-align: left;
+      width: 100%;
+      border-radius: 10px;
+      padding: 12px 14px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      transition: transform 140ms ease, opacity 140ms ease, box-shadow 140ms ease;
+      position: relative;
+      font-family: var(--sans);
+      color: var(--ink);
+    }
+
+    .blk:hover {
+      transform: translateY(-1px);
+    }
+
+    .blk.is-done {
+      background: var(--surface);
+      border: 2px solid var(--ok);
+    }
+
+    .blk.is-partial {
+      background: var(--surface);
+      border: 2px dashed var(--warn);
+    }
+
+    .blk.is-todo {
+      background: var(--skip-soft);
+      border: 2.5px dotted var(--skip-border);
+    }
+
+    .blk.is-selected {
+      box-shadow: 0 0 0 3px var(--accent-soft);
+    }
+
+    .blk.is-dimmed {
+      opacity: 0.28;
+    }
+
+    .blk-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+    }
+
+    .blk-title {
+      font-size: 13.5px;
+      font-weight: 600;
+      line-height: 1.3;
+    }
+
+    .blk-sub {
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.4;
+    }
+
+    .blk-code {
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--muted);
+      word-break: break-word;
+    }
+
+    /* Sub-blocks inside Backend and Defense Engine */
+    .sub-blocks {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 6px;
+      margin-top: 4px;
+    }
+
+    .sub-blk {
+      font-size: 11.5px;
+      padding: 5px 8px;
+      border-radius: 6px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      background: var(--surface-2);
+    }
+
+    .sub-blk.done {
+      border: 1.5px solid var(--ok);
+    }
+
+    .sub-blk.partial {
+      border: 1.5px dashed var(--warn);
+    }
+
+    .sub-blk.todo {
+      border: 1.5px dotted var(--skip-border);
+      color: var(--muted);
+    }
+
+    .sub-blk span:last-child {
+      font-family: var(--mono);
+      font-size: 10.5px;
+    }
+
+    /* Inspector panel */
+    .inspector {
+      margin-top: 14px;
+      background: var(--surface-2);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 14px 16px;
+      display: grid;
+      grid-template-columns: 1.2fr 1fr;
+      gap: 16px;
+    }
+
+    .inspector h3 {
+      margin: 4px 0 6px;
+      font-size: 15px;
+      font-weight: 600;
+    }
+
+    .inspector p {
+      margin: 0 0 8px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .inspector ul {
+      margin: 0;
+      padding-left: 18px;
+      font-size: 12.5px;
+    }
+
+    .inspector li {
+      margin-bottom: 4px;
+    }
+
+    .code-inline {
+      font-family: var(--mono);
+      font-size: 11.5px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 5px;
+      padding: 1px 5px;
+    }
+
+    /* Progress bars & tables */
+    .table-wrap {
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+
+    th {
+      text-align: left;
+      font-family: var(--cond);
+      font-size: 11.5px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--line);
+      background: var(--surface-2);
+    }
+
+    td {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--line);
+      vertical-align: top;
+    }
+
+    tr:last-child td {
+      border-bottom: none;
+    }
+
+    .num {
+      font-family: var(--mono);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .bar-track {
+      width: 110px;
+      height: 8px;
+      background: var(--surface-2);
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      overflow: hidden;
+      display: inline-block;
+      vertical-align: middle;
+      margin-right: 8px;
+    }
+
+    .bar-fill {
+      height: 100%;
+      background: var(--ok);
+    }
+
+    .bar-fill.partial {
+      background: var(--warn);
+    }
+
+    /* Two column lower grid */
+    .two-col {
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 18px;
+    }
+
+    /* Checklist items */
+    .milestone-list {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .ms-item {
+      border-radius: 9px;
+      padding: 11px 13px;
+      background: var(--surface-2);
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .ms-item.done {
+      border: 1.5px solid var(--ok);
+    }
+
+    .ms-item.partial {
+      border: 1.5px dashed var(--warn);
+    }
+
+    .ms-item.todo {
+      border: 2px dotted var(--skip-border);
+    }
+
+    .ms-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .ms-title {
+      font-weight: 600;
+      font-size: 13px;
+    }
+
+    .ms-desc {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    /* Layer stack list */
+    .layer-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      padding: 10px 12px;
+      border-radius: 8px;
+      background: var(--surface-2);
+      border: 1px solid var(--line);
+      margin-bottom: 8px;
+    }
+
+    .layer-row.partial {
+      border-style: dashed;
+      border-color: var(--warn);
+    }
+
+    .layer-row:last-child {
+      margin-bottom: 0;
+    }
+
+    .layer-name {
+      font-weight: 600;
+      font-size: 13px;
+    }
+
+    .layer-files {
+      font-family: var(--mono);
+      font-size: 11.5px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .decision-list {
+      margin: 0;
+      padding-left: 18px;
+      font-size: 13px;
+    }
+
+    .decision-list li {
+      margin-bottom: 8px;
+    }
+
+    .footer-note {
+      font-size: 12px;
+      color: var(--muted);
+      text-align: center;
+      margin-top: 10px;
+    }
+
+    @media (max-width: 980px) {
+      .kpi-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .two-col, .inspector, .milestone-list {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 600px) {
+      .wrap {
+        padding: 16px 14px 40px;
+      }
+      .kpi-grid {
+        grid-template-columns: 1fr;
+      }
+      .arch-canvas {
+        min-width: 720px;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        transition: none !important;
+        scroll-behavior: auto !important;
+      }
+    }
+
+    @media print {
+      body {
+        background: #FFFFFF;
+        color: #0E1726;
+      }
+      .wrap {
+        max-width: 100%;
+        padding: 0;
+      }
+      .header-actions, .section-nav, .filter-group {
+        display: none !important;
+      }
+      .card, .report-header, .kpi {
+        box-shadow: none;
+        break-inside: avoid;
+      }
+      .arch-scroll {
+        overflow: visible;
+      }
+      .arch-canvas {
+        min-width: 0;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header class="report-header">
+      <div>
+        <p class="brand-eyebrow">AdaptiShield FYP — Progress &amp; Architecture Report</p>
+        <h1>Security Gateway &amp; Live Dashboard for AI Agents</h1>
+        <p class="subtitle">
+          Snapshot of completed work, active Phase 2 backend milestones, and remaining modules.
+          In the architecture diagram below, blocks with <strong>dotted borders</strong> are not yet completed.
+        </p>
+        <div class="meta-row">
+          <span><strong>Team:</strong> Muhammad Ahmad Khan, Aleena Khan, Amna Noor</span>
+          <span><strong>Supervisor:</strong> Abdullah Burhan</span>
+          <span><strong>Institution:</strong> UET Peshawar</span>
+          <span><strong>Report Date:</strong> 1 Dec 2026</span>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button type="button" class="btn" id="themeBtn" aria-label="Toggle color theme">Switch to dark mode</button>
+        <button type="button" class="btn primary" id="printBtn">Print / Save PDF</button>
+      </div>
+    </header>
+
+    <nav class="section-nav" aria-label="Report sections">
+      <a href="#architecture">Architecture Diagram</a>
+      <a href="#phases">FYP Phases 0–6</a>
+      <a href="#phase2">Phase 2 Milestones</a>
+      <a href="#layers">Engine Layers &amp; Open Decisions</a>
+    </nav>
+
+    <section class="kpi-grid" aria-label="Overall progress summary">
+      <div class="kpi">
+        <div class="kpi-label">Defense Engine Core</div>
+        <div class="kpi-value">Layers 0–5</div>
+        <div class="kpi-note">Pipeline, causal check, sanitizer, L4 gates, L5 governance built &amp; tested</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Phase 2 Backend</div>
+        <div class="kpi-value">8.5 / 10</div>
+        <div class="kpi-note">M0–M8 done; M9 Docker files written but not yet run; M10 exit demo pending</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">System Modules</div>
+        <div class="kpi-value">2.0 / 5</div>
+        <div class="kpi-note">Engine &amp; L5 built; Frontend sample ready (not yet integrated); Agent &amp; Lab core pending</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Local Model Budget</div>
+        <div class="kpi-value">4 GB VRAM</div>
+        <div class="kpi-note">Ollama local inference: gemma3:4b &amp; qwen2.5:3b</div>
+      </div>
+    </section>
+
+    <!-- ARCHITECTURE BLOCK DIAGRAM -->
+    <section class="card" id="architecture">
+      <div class="card-h">
+        <h2 class="card-title">System Architecture Block Diagram</h2>
+        <span class="card-meta">Solid = Completed · Dashed = In Progress · Dotted = Not Yet Completed</span>
+      </div>
+      <div class="card-b">
+        <div class="diagram-toolbar">
+          <div class="legend" aria-label="Diagram border legend">
+            <span class="legend-item"><span class="swatch done"></span> Completed</span>
+            <span class="legend-item"><span class="swatch partial"></span> Partially Built / In Progress</span>
+            <span class="legend-item"><span class="swatch todo"></span> Not Yet Completed (Dotted)</span>
+          </div>
+          <div class="filter-group" role="group" aria-label="Filter architecture blocks">
+            <button type="button" class="filter-btn" data-filter="all" aria-pressed="true">All Blocks</button>
+            <button type="button" class="filter-btn" data-filter="done" aria-pressed="false">Completed</button>
+            <button type="button" class="filter-btn" data-filter="partial" aria-pressed="false">In Progress</button>
+            <button type="button" class="filter-btn" data-filter="todo" aria-pressed="false">Not Completed</button>
+          </div>
+        </div>
+
+        <div class="arch-scroll">
+          <div class="arch-canvas" role="region" aria-label="Interactive architecture block diagram">
+            <!-- TIER 1: FRONTEND -->
+            <div>
+              <div class="arch-tier-label">Presentation Tier — Frontend Sample Ready (Not Yet Integrated)</div>
+              <div class="arch-row cols-3">
+                <button type="button" class="blk is-partial is-selected" data-block="fe-monitor" data-status="partial">
+                  <div class="blk-top">
+                    <span class="blk-title">Module 4: Live Defense Monitor</span>
+                    <span class="chip partial">In Progress · Sample Ready</span>
+                  </div>
+                  <span class="blk-sub">Sample is ready, not yet integrated with backend WebSocket / REST</span>
+                  <span class="blk-code">frontend/ · design/mockups/live-monitor-attack-lab.html</span>
+                </button>
+                <button type="button" class="blk is-partial" data-block="fe-lab" data-status="partial">
+                  <div class="blk-top">
+                    <span class="blk-title">Module 2: Attack Lab UI</span>
+                    <span class="chip partial">In Progress · Sample Ready</span>
+                  </div>
+                  <span class="blk-sub">Sample is ready, not yet integrated with Attack Lab API / batch runs</span>
+                  <span class="blk-code">frontend/ · design/mockups/live-monitor-attack-lab.html</span>
+                </button>
+                <button type="button" class="blk is-partial" data-block="fe-admin" data-status="partial">
+                  <div class="blk-top">
+                    <span class="blk-title">Module 5: Admin Console &amp; Analytics</span>
+                    <span class="chip partial">In Progress · Sample Ready</span>
+                  </div>
+                  <span class="blk-sub">Sample is ready, not yet integrated with proposals &amp; analytics APIs</span>
+                  <span class="blk-code">frontend/ · design/mockups/admin-analytics-agent-login.html</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="arch-connector" aria-hidden="true">
+              <span class="conn-pill">WS /ws/episodes (M6 built)</span>
+              <span class="conn-pill">REST /api/episodes · /api/attacks · /api/proposals · /api/analytics (built)</span>
+            </div>
+
+            <!-- TIER 2: FASTAPI BACKEND -->
+            <div>
+              <div class="arch-tier-label">Service Tier — FastAPI Backend (Phase 2 Active)</div>
+              <button type="button" class="blk is-done" data-block="backend" data-status="done">
+                <div class="blk-top">
+                  <span class="blk-title">FastAPI Service &amp; API Gateway</span>
+                  <span class="chip done">Built · M2–M8 Done</span>
+                </div>
+                <span class="blk-sub">Every Phase 2 endpoint is live: JWT roles, engine worker queue, live WebSocket, governance and analytics. Waiting on the M10 demo with real Ollama.</span>
+                <div class="sub-blocks">
+                  <div class="sub-blk done"><span>App, Settings, Health &amp; Errors (M2)</span><span>Done</span></div>
+                  <div class="sub-blk done"><span>JWT Auth &amp; 3-Role RBAC (M4)</span><span>Done</span></div>
+                  <div class="sub-blk done"><span>Attack Catalogue API (M5)</span><span>Done</span></div>
+                  <div class="sub-blk done"><span>Engine Worker &amp; WS Stream (M6)</span><span>Done</span></div>
+                  <div class="sub-blk done"><span>Governance &amp; Policy Routes (M7)</span><span>Done</span></div>
+                  <div class="sub-blk done"><span>Analytics &amp; Results Loader (M8)</span><span>Done</span></div>
+                </div>
+              </button>
+            </div>
+
+            <div class="arch-connector" aria-hidden="true">
+              <span class="conn-pill dotted">Proposed actions (Phase 3)</span>
+              <span class="conn-pill">process_request(..., on_stage=...) (M1 built)</span>
+              <span class="conn-pill dotted">tool_may_run gate (agent enforces it in Phase 3)</span>
+            </div>
+
+            <!-- TIER 3: AGENT + DEFENSE ENGINE + TOOLS -->
+            <div>
+              <div class="arch-tier-label">Execution &amp; Security Gateway Tier</div>
+              <div class="arch-row gateway-row">
+                <div style="display:flex; flex-direction:column; gap:10px;">
+                  <button type="button" class="blk is-todo" data-block="demo-agent" data-status="todo">
+                    <div class="blk-top">
+                      <span class="blk-title">Module 1: Protected Demo Agent</span>
+                      <span class="chip todo">Dotted · Phase 3</span>
+                    </div>
+                    <span class="blk-sub">Mock mailbox &amp; qwen2.5:3b planner proposing actions with zero bypass paths</span>
+                    <span class="blk-code">agent/ (scaffold only)</span>
+                  </button>
+                  <button type="button" class="blk is-partial" data-block="attack-lab-core" data-status="partial">
+                    <div class="blk-top">
+                      <span class="blk-title">Module 2: Attack Lab Core</span>
+                      <span class="chip partial">Data Ready · Runner Planned</span>
+                    </div>
+                    <span class="blk-sub">Vendored InjecAgent (510) &amp; AgentDojo (60+253) in red_team/; attack_lab/ service pending</span>
+                    <span class="blk-code">red_team/ + attack_lab/</span>
+                  </button>
+                </div>
+
+                <button type="button" class="blk is-done" data-block="defense-engine" data-status="done">
+                  <div class="blk-top">
+                    <span class="blk-title">Module 3: Defense Engine Core</span>
+                    <span class="chip done">Built &amp; Tested</span>
+                  </div>
+                  <span class="blk-sub">Layered gateway: every proposed action is screened, causally probed, sanitized, and gated before any tool runs.</span>
+                  <div class="sub-blocks">
+                    <div class="sub-blk done"><span>L0 Server Trust &amp; L1 Provenance</span><span>Built</span></div>
+                    <div class="sub-blk done"><span>L3 Tool Response Screener</span><span>Built</span></div>
+                    <div class="sub-blk done"><span>3A Policy + 3B Causal Check</span><span>Built</span></div>
+                    <div class="sub-blk done"><span>3C Sanitizer + 3D Adaptive</span><span>Built</span></div>
+                    <div class="sub-blk done"><span>L4 Perm / Egress / Sandbox</span><span>Built</span></div>
+                    <div class="sub-blk done"><span>L5 Governance &amp; Review CLI</span><span>Built</span></div>
+                  </div>
+                  <span class="blk-code">adaptishield_pipeline.py · layer0/–layer5/</span>
+                </button>
+
+                <button type="button" class="blk is-todo" data-block="sim-tools" data-status="todo">
+                  <div class="blk-top">
+                    <span class="blk-title">Simulated Agent Tools</span>
+                    <span class="chip todo">Dotted · Phase 3</span>
+                  </div>
+                  <span class="blk-sub">read_email, send_email, forward_email, delete_file, upload_file (logged only, no real side effects)</span>
+                  <span class="blk-code">agent/tools (planned)</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="arch-connector" aria-hidden="true">
+              <span class="conn-pill">SQLAlchemy + Alembic 0001</span>
+              <span class="conn-pill">Local Ollama HTTP :11434</span>
+              <span class="conn-pill dotted">Docker Compose Stack (M9 written, not yet run)</span>
+            </div>
+
+            <!-- TIER 4: STORAGE, INFERENCE, DEPLOYMENT -->
+            <div>
+              <div class="arch-tier-label">Persistence, Inference &amp; Packaging Tier</div>
+              <div class="arch-row infra-row">
+                <button type="button" class="blk is-done" data-block="postgres" data-status="done">
+                  <div class="blk-top">
+                    <span class="blk-title">PostgreSQL Schema &amp; Migrations</span>
+                    <span class="chip done">M3 Built</span>
+                  </div>
+                  <span class="blk-sub">7 tables, JSONB details, append-only approvals trigger + JSONL telemetry fallback</span>
+                  <span class="blk-code">backend/db/models.py · 0001_initial.py</span>
+                </button>
+                <button type="button" class="blk is-done" data-block="ollama" data-status="done">
+                  <div class="blk-top">
+                    <span class="blk-title">Ollama Local Runtime &amp; Benchmarks</span>
+                    <span class="chip done">Ready</span>
+                  </div>
+                  <span class="blk-sub">gemma3:4b (causal probe), qwen2.5:3b (screener/sanitizer), evaluation/ &amp; baselines/</span>
+                  <span class="blk-code">localhost:11434 · 4 GB VRAM</span>
+                </button>
+                <button type="button" class="blk is-partial" data-block="docker" data-status="partial">
+                  <div class="blk-top">
+                    <span class="blk-title">Docker Compose &amp; Postgres CI</span>
+                    <span class="chip partial">In Progress · M9 Written</span>
+                  </div>
+                  <span class="blk-sub">Dockerfile, docker-compose.yml (backend + postgres:16) and a CI Postgres job are written; docker compose up not yet run end to end</span>
+                  <span class="blk-code">Dockerfile · docker-compose.yml · .github/workflows/ci.yml</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- BLOCK INSPECTOR -->
+        <div class="inspector" id="inspector" aria-live="polite">
+          <div>
+            <span class="chip partial" id="insChip">In Progress · Sample Ready</span>
+            <h3 id="insTitle">Module 4: Live Defense Monitor</h3>
+            <p id="insDesc">Sample is ready, not yet integrated. Includes real-time stage feed, causal Run A vs Run B comparison panel, and episode replay UI.</p>
+            <span class="code-inline" id="insPath">frontend/ · design/mockups/live-monitor-attack-lab.html</span>
+          </div>
+          <div>
+            <div class="arch-tier-label" style="margin-bottom:6px;">Completed vs. Remaining</div>
+            <ul id="insBullets">
+              <li>Done: Frontend sample UI is ready (standalone views and design system spec).</li>
+              <li>Remaining: Not yet integrated — connect React + Vite app to live backend WS /ws/episodes and GET /api/episodes/{id}.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- FYP ROADMAP PHASES 0-6 -->
+    <section class="card" id="phases">
+      <div class="card-h">
+        <h2 class="card-title">FYP Delivery Roadmap (Phases 0–6)</h2>
+        <span class="card-meta">Deadline: 3 Jun 2027 · Source: .agent/project/Phase.md</span>
+      </div>
+      <div class="card-b table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Phase</th>
+              <th>Period</th>
+              <th>Status</th>
+              <th>Progress</th>
+              <th>Completed So Far</th>
+              <th>Remaining</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>0 · Proposal &amp; 1st Presentation</strong></td>
+              <td class="num">Sep 2026</td>
+              <td><span class="chip done">Done</span></td>
+              <td class="num"><span class="bar-track"><span class="bar-fill" style="width:100%"></span></span>100%</td>
+              <td>Proposal PDF, Gantt chart, supervisor feedback notes, presentation delivered 28 Sep 2026.</td>
+              <td>None.</td>
+            </tr>
+            <tr>
+              <td><strong>1 · Requirements &amp; System Design</strong></td>
+              <td class="num">18 Sep – 31 Oct 2026</td>
+              <td><span class="chip partial">In Review</span></td>
+              <td class="num"><span class="bar-track"><span class="bar-fill partial" style="width:85%"></span></span>~85%</td>
+              <td>SRS, System Design doc, OpenAPI/WS/SQL contracts, architecture/sequence/ER diagrams, UI mockups, GitHub Actions CI.</td>
+              <td>Supervisor sign-off, team task split, and team PR workflow agreement.</td>
+            </tr>
+            <tr>
+              <td><strong>2 · Defense Engine &amp; Backend</strong></td>
+              <td class="num">1 Nov – 31 Dec 2026</td>
+              <td><span class="chip partial">Active</span></td>
+              <td class="num"><span class="bar-track"><span class="bar-fill partial" style="width:85%"></span></span>~85%</td>
+              <td>Engine hooks &amp; logging (M1), FastAPI skeleton (M2), PostgreSQL schema &amp; Alembic (M3), JWT auth &amp; roles (M4), attack catalogue (M5), engine worker, episodes &amp; WebSocket stream (M6), governance &amp; policy (M7), analytics with Wilson intervals (M8). 662 tests pass; the PostgreSQL migration and trigger test passes on postgres:16.</td>
+              <td>Run <span class="code-inline">docker compose up</span> end to end (M9), exit demo with real Ollama (M10), commit and push so CI runs, and fix the final stage event so it shows <em>block</em> when Layer 4 denies an approved action.</td>
+            </tr>
+            <tr>
+              <td><strong>3 · Protected Demo Agent &amp; Attack Lab</strong></td>
+              <td class="num">1 Jan – 28 Feb 2027</td>
+              <td><span class="chip todo">Not Started</span></td>
+              <td class="num"><span class="bar-track"><span class="bar-fill" style="width:0%"></span></span>0%</td>
+              <td>Directory scaffolds (<span class="code-inline">agent/</span>, <span class="code-inline">attack_lab/</span>) and vendored corpora (<span class="code-inline">red_team/data/</span>).</td>
+              <td>Mock mailbox, simulated tools, <span class="code-inline">qwen2.5:3b</span> planner, custom attack editor, side-by-side compare, Vite/React scaffold.</td>
+            </tr>
+            <tr>
+              <td><strong>4 · React Frontend</strong></td>
+              <td class="num">1 Mar – 30 Apr 2027</td>
+              <td><span class="chip partial">In Progress</span></td>
+              <td class="num"><span class="bar-track"><span class="bar-fill partial" style="width:25%"></span></span>~25%</td>
+              <td>Frontend sample is ready (not yet integrated), plus design system, motion spec, and migration plan.</td>
+              <td>Integrate with backend APIs/WebSocket: Live Monitor, Replay, Admin Console, Analytics charts, Attack Lab UI, Vitest + Playwright tests.</td>
+            </tr>
+            <tr>
+              <td><strong>5 · Integration &amp; Security Testing</strong></td>
+              <td class="num">1 May – 20 May 2027</td>
+              <td><span class="chip todo">Not Started</span></td>
+              <td class="num"><span class="bar-track"><span class="bar-fill" style="width:0%"></span></span>0%</td>
+              <td>Evaluation harness and baseline scripts (<span class="code-inline">evaluation/</span>, <span class="code-inline">baselines/</span>).</td>
+              <td>Full 5-module integration, InjecAgent/AgentDojo 3-arm benchmarks, XSS/RBAC security tests, latency checks.</td>
+            </tr>
+            <tr>
+              <td><strong>6 · Deployment, Docs &amp; Final Defense</strong></td>
+              <td class="num">21 May – 3 Jun 2027</td>
+              <td><span class="chip todo">Not Started</span></td>
+              <td class="num"><span class="bar-track"><span class="bar-fill" style="width:0%"></span></span>0%</td>
+              <td>Project website (<span class="code-inline">docs/</span> + MkDocs).</td>
+              <td>One-command Docker Compose, seeded replay dataset, user/dev manuals, final report, demo video &amp; presentation.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- PHASE 2 MILESTONES -->
+    <section class="card" id="phase2">
+      <div class="card-h">
+        <h2 class="card-title">Phase 2 Execution Breakdown (Milestones M0–M10)</h2>
+        <span class="card-meta">Verified against repository files on 1 Dec 2026</span>
+      </div>
+      <div class="card-b">
+        <div class="milestone-list">
+          <div class="ms-item done">
+            <div class="ms-head">
+              <span class="ms-title">M0 · Preflight</span>
+              <span class="chip done">Done</span>
+            </div>
+            <div class="ms-desc">Virtualenv, dependencies, and deterministic pytest baseline recorded.</div>
+          </div>
+          <div class="ms-item done">
+            <div class="ms-head">
+              <span class="ms-title">M1 · Engine Hooks &amp; Logging</span>
+              <span class="chip done">Done</span>
+            </div>
+            <div class="ms-desc"><span class="code-inline">on_stage</span>, <span class="code-inline">tool_may_run</span>, <span class="code-inline">utils/engine_log.py</span>, hook &amp; golden stdout tests.</div>
+          </div>
+          <div class="ms-item done">
+            <div class="ms-head">
+              <span class="ms-title">M2 · Backend Skeleton &amp; Health</span>
+              <span class="chip done">Done</span>
+            </div>
+            <div class="ms-desc"><span class="code-inline">backend/main.py</span>, <span class="code-inline">settings.py</span>, <span class="code-inline">schemas.py</span>, <span class="code-inline">errors.py</span>, <span class="code-inline">/api/health</span>.</div>
+          </div>
+          <div class="ms-item done">
+            <div class="ms-head">
+              <span class="ms-title">M3 · Database &amp; Alembic</span>
+              <span class="chip done">Done</span>
+            </div>
+            <div class="ms-desc"><span class="code-inline">backend/db/models.py</span>, <span class="code-inline">alembic.ini</span>, <span class="code-inline">0001_initial.py</span> mirroring <span class="code-inline">schema.sql</span>.</div>
+          </div>
+          <div class="ms-item done">
+            <div class="ms-head">
+              <span class="ms-title">M4 · Auth &amp; Role Checks</span>
+              <span class="chip done">Done</span>
+            </div>
+            <div class="ms-desc">Argon2 + HS256 JWT, <span class="code-inline">require_role</span>, rate limiter, <span class="code-inline">create_admin.py</span>, <span class="code-inline">test_auth.py</span>.</div>
+          </div>
+          <div class="ms-item done">
+            <div class="ms-head">
+              <span class="ms-title">M5 · Attack Catalogue</span>
+              <span class="chip done">Done</span>
+            </div>
+            <div class="ms-desc"><span class="code-inline">seed_attacks.py</span> (idempotent) &amp; <span class="code-inline">GET /api/attacks</span> mounted, with paging and filters.</div>
+          </div>
+          <div class="ms-item done">
+            <div class="ms-head">
+              <span class="ms-title">M6 · Engine Worker, Episodes &amp; WS</span>
+              <span class="chip done">Done</span>
+            </div>
+            <div class="ms-desc">Critical path: <span class="code-inline">services/engine.py</span>, <span class="code-inline">recorder.py</span>, <span class="code-inline">hub.py</span>, <span class="code-inline">/api/episodes</span>, <span class="code-inline">/ws/episodes</span>.</div>
+          </div>
+          <div class="ms-item done">
+            <div class="ms-head">
+              <span class="ms-title">M7 · Governance &amp; Policy API</span>
+              <span class="chip done">Done</span>
+            </div>
+            <div class="ms-desc"><span class="code-inline">services/governance.py</span>, <span class="code-inline">import_proposal.py</span>, <span class="code-inline">/api/proposals</span>, <span class="code-inline">/api/policy</span>.</div>
+          </div>
+          <div class="ms-item done">
+            <div class="ms-head">
+              <span class="ms-title">M8 · Analytics &amp; Results Loader</span>
+              <span class="chip done">Done</span>
+            </div>
+            <div class="ms-desc"><span class="code-inline">services/analytics.py</span>, <span class="code-inline">/api/analytics/summary</span>, <span class="code-inline">load_results.py</span>.</div>
+          </div>
+          <div class="ms-item partial">
+            <div class="ms-head">
+              <span class="ms-title">M9 · Containers &amp; CI</span>
+              <span class="chip partial">Written · Not Yet Run</span>
+            </div>
+            <div class="ms-desc"><span class="code-inline">Dockerfile</span>, <span class="code-inline">docker-compose.yml</span> and the Postgres CI job exist. Next: build the image and run <span class="code-inline">docker compose up</span> end to end.</div>
+          </div>
+          <div class="ms-item todo">
+            <div class="ms-head">
+              <span class="ms-title">M10 · Exit Demo &amp; Docs</span>
+              <span class="chip todo">Dotted · Next</span>
+            </div>
+            <div class="ms-desc">Injected email through <span class="code-inline">POST /api/episodes</span> with real Ollama, Tester gets 403 on approve, approval survives restart, CI green.</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ENGINE LAYERS & OPEN DECISIONS -->
+    <div class="two-col" id="layers">
+      <section class="card">
+        <div class="card-h">
+          <h2 class="card-title">Defense Engine Stack (Layers 0–5)</h2>
+          <span class="card-meta">Core engine built prior to web service</span>
+        </div>
+        <div class="card-b">
+          <div class="layer-row">
+            <div>
+              <div class="layer-name">Layer 0 · Transport &amp; Server Trust</div>
+              <div class="layer-files">layer0/server_trust_registry.py</div>
+            </div>
+            <span class="chip done">Built</span>
+          </div>
+          <div class="layer-row">
+            <div>
+              <div class="layer-name">Layer 1 · Input Provenance Tagging</div>
+              <div class="layer-files">layer1/provenance.py (trusted vs. mediator)</div>
+            </div>
+            <span class="chip done">Built</span>
+          </div>
+          <div class="layer-row">
+            <div>
+              <div class="layer-name">Layer 2 · Security Sub-Layer (3A / 3B / 3C / 3D)</div>
+              <div class="layer-files">layer2/security_sublayer/ (policy, causal analyzer, sanitizer, adaptive)</div>
+            </div>
+            <span class="chip done">Built</span>
+          </div>
+          <div class="layer-row">
+            <div>
+              <div class="layer-name">Layer 3 · Tool-Response Screener</div>
+              <div class="layer-files">layer3/tool_response_screener.py (LLM + keyword backstop)</div>
+            </div>
+            <span class="chip done">Built</span>
+          </div>
+          <div class="layer-row">
+            <div>
+              <div class="layer-name">Layer 4 · Permission, Egress, Sandbox &amp; Telemetry</div>
+              <div class="layer-files">layer4/*.py (independent gates + EpisodeRecord JSONL)</div>
+            </div>
+            <span class="chip done">Built</span>
+          </div>
+          <div class="layer-row partial">
+            <div>
+              <div class="layer-name">Layer 5 · Human Gate &amp; Governance</div>
+              <div class="layer-files">layer5/*.py and the HTTP API (M7) built; web console pending (Phase 4)</div>
+            </div>
+            <span class="chip partial">CLI + API Built</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-h">
+          <h2 class="card-title">Open Decisions &amp; Guardrails</h2>
+          <span class="card-meta">SRS §8 &amp; Rules.md</span>
+        </div>
+        <div class="card-b">
+          <p style="margin-top:0; color:var(--muted); font-size:13px;">
+            Items flagged for team/supervisor confirmation (kept at safe defaults during Phase 2):
+          </p>
+          <ol class="decision-list">
+            <li><strong>High-impact tool list:</strong> <span class="code-inline">forward_email</span> is currently missing from 3A's high-impact list.</li>
+            <li><strong>Policy tool lookup:</strong> Policy check reads <span class="code-inline">tool_name</span>, while benchmark runs pass the content-source tool.</li>
+            <li><strong>Model naming alignment:</strong> Docs/manifests name <span class="code-inline">qwen2.5:3b</span> for sanitizer/screener, while some code defaults to <span class="code-inline">gemma3:4b</span>.</li>
+            <li><strong>Capability scoring:</strong> <span class="code-inline">PipelineConfig.capability_scoring</span> exists and defaults to <span class="code-inline">False</span>; Phase 5 setting requires supervisor sign-off.</li>
+            <li><strong>Holdout protection:</strong> <span class="code-inline">agentdojo_attacks.json</span> (253 cases) remains frozen and must never be used for rule tuning.</li>
+          </ol>
+        </div>
+      </section>
+    </div>
+
+    <p class="footer-note">
+      AdaptiShield FYP Progress Report · Generated from repository state and project docs (.agent/project/Phase.md, Phase2_Plan.md, Architecture.md).
+    </p>
+  </div>
+
+  <script>
+    (function () {
+      const BLOCKS = {
+        "fe-monitor": {
+          status: "partial",
+          chip: "In Progress · Sample Ready",
+          title: "Module 4: Live Defense Monitor",
+          desc: "Sample is ready, not yet integrated. Includes real-time stage feed, causal Run A vs Run B comparison panel, and episode replay UI.",
+          path: "frontend/ · design/mockups/live-monitor-attack-lab.html",
+          bullets: [
+            "Done: Frontend sample UI is ready (standalone views and design system spec).",
+            "Remaining: Not yet integrated — connect React + Vite app to live backend WS /ws/episodes and GET /api/episodes/{id}."
+          ]
+        },
+        "fe-lab": {
+          status: "partial",
+          chip: "In Progress · Sample Ready",
+          title: "Module 2: Attack Lab UI",
+          desc: "Sample is ready, not yet integrated. Covers InjecAgent/AgentDojo browsing, custom injection editor, and side-by-side comparison.",
+          path: "frontend/ · design/mockups/live-monitor-attack-lab.html",
+          bullets: [
+            "Done: Frontend sample UI is ready and REST contract is defined in backend/contracts/openapi.yaml.",
+            "Remaining: Not yet integrated — connect UI to backend Attack Lab compare and WebSocket batch endpoints."
+          ]
+        },
+        "fe-admin": {
+          status: "partial",
+          chip: "In Progress · Sample Ready",
+          title: "Module 5: Admin Console & Analytics",
+          desc: "Sample is ready, not yet integrated. Covers proposal evidence review, approve/reject gate, and per-attack metrics.",
+          path: "frontend/ · design/mockups/admin-analytics-agent-login.html",
+          bullets: [
+            "Done: Frontend sample UI is ready and Layer 5 governance logic exists in layer5/.",
+            "Remaining: Not yet integrated — wire Admin Console, Policy view, Analytics charts, and CSV export to backend APIs."
+          ]
+        },
+        "backend": {
+          status: "done",
+          chip: "Built · M2–M8 Done",
+          title: "FastAPI Service & API Gateway",
+          desc: "Web wrapper around AdaptiShieldPipeline enforcing Pydantic validation, role-based JWT auth, and live WebSocket stage streaming.",
+          path: "backend/main.py · backend/auth.py · backend/api/ · backend/contracts/",
+          bullets: [
+            "Done: App skeleton, settings, uniform errors, /api/health (M2); PostgreSQL models & Alembic 0001 (M3); Argon2/JWT login & roles (M4); attack catalogue (M5).",
+            "Done: Single worker thread, episodes API and live WS /ws/episodes, where live events equal replayed events (M6); proposals with server-recomputed evidence and /api/policy (M7); analytics with Wilson intervals (M8).",
+            "Remaining: Exit demo with real Ollama (M10)."
+          ]
+        },
+        "demo-agent": {
+          status: "todo",
+          chip: "Dotted · Planned (Phase 3)",
+          title: "Module 1: Protected Demo Agent",
+          desc: "Email and document assistant with a mock mailbox and qwen2.5:3b planner that proposes actions exclusively through the Defense Engine.",
+          path: "agent/ (scaffold only)",
+          bullets: [
+            "Done: Architecture spec, SRS requirements, and Demo Agent UI mockup.",
+            "Remaining: Mailbox seeding, planner loop, and mandatory tool_may_run enforcement in Phase 3."
+          ]
+        },
+        "attack-lab-core": {
+          status: "partial",
+          chip: "In Progress · Data Ready",
+          title: "Module 2: Attack Lab Core & Corpora",
+          desc: "Vendored benchmark datasets (InjecAgent 510 cases, AgentDojo 60 benign + 253 held-out attacks) plus the campaign runner.",
+          path: "red_team/data/ · attack_lab/ (scaffold)",
+          bullets: [
+            "Done: Benchmark corpora vendored and evaluation/campaign scripts built in red_team/.",
+            "Remaining: attack_lab/ service wrapper, on/off comparison endpoint, and WebSocket batch runner (Phase 3)."
+          ]
+        },
+        "defense-engine": {
+          status: "done",
+          chip: "Completed & Tested",
+          title: "Module 3: Defense Engine Core (Layers 0–5)",
+          desc: "End-to-end security gateway: provenance tagging, tool screening, policy triage, causal attribution, sanitization, independent Layer 4 gates, and Layer 5 governance.",
+          path: "adaptishield_pipeline.py · layer0/–layer5/ · tests/",
+          bullets: [
+            "Done: All core layers (L0–L5) and 3A–3D security sub-layer implemented and tested without Ollama.",
+            "Done (Phase 2 M1): Added observational on_stage hook, tool_may_run, capability_scoring flag, and quiet_stdout(). Golden-output tests prove the decisions and CLI output are unchanged.",
+            "Remaining: The final stage event still says pass when Layer 4 denies an approved action (tool_may_run is false). It should say block."
+          ]
+        },
+        "sim-tools": {
+          status: "todo",
+          chip: "Dotted · Planned (Phase 3)",
+          title: "Simulated Agent Tools",
+          desc: "Simulated read_email, send_email, forward_email, delete_file, and upload_file actions that log outcomes safely without real external side effects.",
+          path: "agent/ (planned Phase 3)",
+          bullets: [
+            "Done: Tool contracts and safety rule (no real mail or file mutation) defined in Rules.md.",
+            "Remaining: Implementation inside Module 1 (Phase 3) gated by engine tool_may_run."
+          ]
+        },
+        "postgres": {
+          status: "done",
+          chip: "Completed (Phase 2 M3)",
+          title: "PostgreSQL Schema & Migrations",
+          desc: "7-table relational + JSONB store for users, attacks, episodes, stage_events, proposals, append-only approvals, and evaluation_runs.",
+          path: "backend/db/models.py · backend/migrations/versions/0001_initial.py",
+          bullets: [
+            "Done: SQLAlchemy models, session factory, and initial Alembic migration with append-only DB triggers.",
+            "Done: Episodes, stage events, proposals and approvals are persisted by the service (M6–M8). The migration round trip and the append-only trigger test pass on postgres:16."
+          ]
+        },
+        "ollama": {
+          status: "done",
+          chip: "Ready · Local Host",
+          title: "Ollama Local Inference & Baselines",
+          desc: "100% local execution within a 4 GB VRAM ceiling using gemma3:4b (causal probe) and qwen2.5:3b (screener, sanitizer, planner).",
+          path: "evaluation/ · baselines/spotlighting.py · baselines/text_classifier.py",
+          bullets: [
+            "Done: Pipeline integration, Spotlight & TF-IDF baselines, and committed evaluation results under results/.",
+            "Remaining: Phase 5 full 3-setup system benchmarks and Phase 2 M10 live Ollama exit demo."
+          ]
+        },
+        "docker": {
+          status: "partial",
+          chip: "In Progress · M9 Written",
+          title: "Docker Compose & Postgres CI",
+          desc: "Container packaging for the backend and postgres:16, reaching Ollama on the host at port 11434. The frontend joins the stack in Phase 6.",
+          path: "Dockerfile · docker-compose.yml · .github/workflows/ci.yml",
+          bullets: [
+            "Done: Backend Dockerfile (Python 3.10.12, non-root), Compose file (Postgres on loopback, host networking for Ollama), and a PostgreSQL 16 job in CI.",
+            "Remaining: Build the image and run docker compose up end to end. CI has not run on these changes yet because they are not committed."
+          ]
+        }
+      };
+
+      const blkButtons = Array.from(document.querySelectorAll(".blk[data-block]"));
+      const filterButtons = Array.from(document.querySelectorAll(".filter-btn[data-filter]"));
+      const insChip = document.getElementById("insChip");
+      const insTitle = document.getElementById("insTitle");
+      const insDesc = document.getElementById("insDesc");
+      const insPath = document.getElementById("insPath");
+      const insBullets = document.getElementById("insBullets");
+
+      function selectBlock(key) {
+        const info = BLOCKS[key];
+        if (!info) return;
+        blkButtons.forEach((btn) => {
+          btn.classList.toggle("is-selected", btn.dataset.block === key);
+        });
+        insChip.className = "chip " + info.status;
+        insChip.textContent = info.chip;
+        insTitle.textContent = info.title;
+        insDesc.textContent = info.desc;
+        insPath.textContent = info.path;
+        insBullets.innerHTML = "";
+        info.bullets.forEach((line) => {
+          const li = document.createElement("li");
+          li.textContent = line;
+          insBullets.appendChild(li);
+        });
+      }
+
+      blkButtons.forEach((btn) => {
+        btn.addEventListener("click", () => selectBlock(btn.dataset.block));
+      });
+
+      filterButtons.forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const filter = btn.dataset.filter;
+          filterButtons.forEach((b) => {
+            b.setAttribute("aria-pressed", String(b === btn));
+          });
+          blkButtons.forEach((blk) => {
+            const match = filter === "all" || blk.dataset.status === filter;
+            blk.classList.toggle("is-dimmed", !match);
+          });
+        });
+      });
+
+      const root = document.documentElement;
+      const themeBtn = document.getElementById("themeBtn");
+
+      function currentIsDark() {
+        const explicit = root.getAttribute("data-theme");
+        if (explicit === "dark") return true;
+        if (explicit === "light") return false;
+        return window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+      }
+
+      function syncThemeLabel() {
+        themeBtn.textContent = currentIsDark() ? "Switch to light mode" : "Switch to dark mode";
+      }
+
+      themeBtn.addEventListener("click", () => {
+        root.setAttribute("data-theme", currentIsDark() ? "light" : "dark");
+        syncThemeLabel();
+      });
+
+      syncThemeLabel();
+
+      document.getElementById("printBtn").addEventListener("click", () => {
+        window.print();
+      });
+    })();
+  </script>
+</body>
+</html>

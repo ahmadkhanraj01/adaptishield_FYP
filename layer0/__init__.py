@@ -2,6 +2,7 @@ import hashlib
 from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Dict, Tuple, List, Optional
+from utils.engine_log import logger as log
 
 @dataclass
 class ServerRecord:
@@ -33,7 +34,7 @@ class ServerTrustRegistry:
             signature=sig
         )
         self.registry[name] = record
-        print(f"[Registry] Registered: {name} v{version}")
+        log.info(f"[Registry] Registered: {name} v{version}")
         return sig
 
     def verify_server(self, name: str, url: str,

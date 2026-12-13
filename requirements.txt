@@ -19,6 +19,13 @@ pytest
 pytest-asyncio
 rich
 
+# backend service
+pydantic-settings
+PyJWT
+argon2-cffi
+alembic
+websockets
+
 # tests/test_contracts.py checks the backend contracts
 pyyaml
 jsonschema

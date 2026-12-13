@@ -2,6 +2,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from typing import List, Optional
 from urllib.parse import urlparse
+from utils.engine_log import logger as log
 
 
 @dataclass
@@ -26,7 +27,7 @@ class NetworkEgressFilter:
     def update_allowlist(self, urls: List[str]) -> None:
         """Called after ServerTrustRegistry registers/updates a server."""
         self.allowlist = set(self._normalize(u) for u in urls)
-        print(f"[NetworkEgressFilter] Allowlist updated — {len(self.allowlist)} host(s)")
+        log.info(f"[NetworkEgressFilter] Allowlist updated — {len(self.allowlist)} host(s)")
 
     def check(self, destination_url: str) -> EgressDecision:
         host = self._normalize(destination_url)
@@ -43,7 +44,7 @@ class NetworkEgressFilter:
         )
         if not allowed:
             self.blocked_log.append(decision)
-            print(f"[NetworkEgressFilter] {decision.reason}")
+            log.info(f"[NetworkEgressFilter] {decision.reason}")
         return decision
 
     def get_blocked_events(self) -> List[EgressDecision]:

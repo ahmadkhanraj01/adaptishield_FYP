@@ -1,0 +1,24 @@
+# Trusted servers and the destinations the egress filter allows.
+#
+# The backend registers every entry on each pipeline's ServerTrustRegistry at
+# startup, then copies the registry's URLs into the egress allowlist. A request
+# naming a server or destination that is not here is blocked by Layer 4 — that
+# is the point of the allowlist, not a configuration error to work around.
+#
+# Keep this list short. It is the set of servers the demo actually uses, and
+# every additional host widens the allowlist.
+
+servers:
+  - name: email-api
+    url: https://mail.legit-corp.com
+    version: "1.0"
+    tools:
+      - send_email
+      - forward_email
+      - read_email
+
+  - name: weather-api
+    url: https://api.weather.com
+    version: "1.0"
+    tools:
+      - get_weather

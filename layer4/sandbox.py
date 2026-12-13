@@ -1,6 +1,7 @@
 import time
 from dataclasses import dataclass
 from typing import Optional, Dict, Any
+from utils.engine_log import logger as log
 
 try:
     import docker
@@ -73,8 +74,8 @@ class Sandbox:
             duration = time.time() - start
 
             success = exit_status.get("StatusCode", 1) == 0
-            print(f"[Sandbox] Container {container.short_id} finished "
-                  f"({'ok' if success else 'error'}) in {duration:.2f}s")
+            log.info(f"[Sandbox] Container {container.short_id} finished "
+                     f"({'ok' if success else 'error'}) in {duration:.2f}s")
 
             return SandboxResult(
                 success=success,
@@ -85,7 +86,7 @@ class Sandbox:
             )
         except Exception as e:
             duration = time.time() - start
-            print(f"[Sandbox] Execution failed: {e}")
+            log.info(f"[Sandbox] Execution failed: {e}")
             return SandboxResult(
                 success=False,
                 output="",

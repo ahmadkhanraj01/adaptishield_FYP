@@ -16,7 +16,7 @@ Five modules share one backend. The **Tools** box is not a module; it is the ema
                         └──────────────▲────────────────────────▲─────────────────────────▲─────────────────┘
                                 WebSocket events           REST (JSON)                REST (JSON)
                         ┌──────────────┴────────────────────────┴─────────────────────────┴─────────────────┐
-                        │                          FastAPI Backend (planned)                                │
+                        │                          FastAPI Backend (built)                                  │
                         │   /ws/episodes   /api/episodes   /api/attacks   /api/proposals   /api/analytics   │
                         └──────┬──────────────────────┬────────────────────────────┬──────────────────────┬─┘
                                │                      │                            │                      │
@@ -28,7 +28,7 @@ Five modules share one backend. The **Tools** box is not a module; it is the ema
  ┌──────────┴──────────┐                              │ episodes, stage verdicts, proposals
  │ (2) Attack Lab      │                     ┌────────▼──────────┐        ┌──────────────────────┐
  │     (planned)       │                     │   PostgreSQL      │        │ Ollama (local host)  │
- └─────────────────────┘                     │   (planned)       │        │ gemma3:4b qwen2.5:3b │
+ └─────────────────────┘                     │   (built)         │        │ gemma3:4b qwen2.5:3b │
                                              └───────────────────┘        └──────────────────────┘
 ```
 
@@ -36,9 +36,9 @@ Five modules share one backend. The **Tools** box is not a module; it is the ema
 | :-: | :--- | :--- | :--- |
 | 1 | Protected Demo Agent | `agent/` | planned (Phase 3) |
 | 2 | Attack Lab | `attack_lab/` + frontend page | planned (Phase 3–4); attack data and runner exist in `red_team/` |
-| 3 | Defense Engine | `adaptishield_pipeline.py`, `layer0/`–`layer4/`, `layer2/security_sublayer/` | **built**; service wrapper planned (Phase 2) |
-| 4 | Live Defense Monitor | `frontend/` + `/ws/episodes` | planned (Phase 2 stream, Phase 4 UI) |
-| 5 | Admin Console & Analytics | `layer5/` + `frontend/` | approval logic **built** in `layer5/`; web UI planned (Phase 4) |
+| 3 | Defense Engine | `adaptishield_pipeline.py`, `layer0/`–`layer4/`, `layer2/security_sublayer/` | **built**; runs as a service in `backend/services/engine.py` (Phase 2) |
+| 4 | Live Defense Monitor | `frontend/` + `/ws/episodes` | stream **built** (Phase 2); UI planned (Phase 4) |
+| 5 | Admin Console & Analytics | `layer5/` + `frontend/` | approval logic **built** in `layer5/`, approvals over HTTP **built** (Phase 2); web UI planned (Phase 4) |
 
 ---
 
@@ -98,7 +98,7 @@ AdaptiShieldPipeline.process_request(user_input, tool_response, tool_name,
   ├─ 3C  Sanitizer                  strip injection → safe continuation ─▶ L4 (safe_continuation)
   │                                 (if sanitizer is disabled → BLOCKED)
   ├─ L4  Permission → Egress → Sandbox   each gates independently
-  └─ Telemetry                      Episode Record written (and, planned, a DB row + WebSocket events)
+  └─ Telemetry                      Episode Record written; through the backend, also a DB row + WebSocket events
 ```
 
 **Final statuses:** `approved_direct`, `approved_causal`, `safe_continuation`, `blocked`.
@@ -143,21 +143,21 @@ labeled episodes ─▶ reward ─▶ evaluate batch ─▶ propose_update ─�
 
 ---
 
-## 6. Backend API (planned, Phase 2)
+## 6. Backend API (built, Phase 2; four endpoints in Phase 3)
 
 FastAPI service in `backend/`. All endpoints are JSON; interactive docs are at `/docs`. The exact contract is [`backend/contracts/openapi.yaml`](../../backend/contracts/openapi.yaml), and `tests/test_contracts.py` checks it against the engine.
 
 | Method & path | Role | Purpose |
 | :--- | :--- | :--- |
 | `POST /api/auth/login` | any | Get a JWT |
-| `POST /api/episodes` | Tester | Send one request through the engine (protection on/off selectable) |
-| `GET /api/episodes` | Tester, Analyst | List episodes (filters: status, attack type, source, date) |
+| `POST /api/episodes` | Tester | Send one request through the engine. `config` picks the setup: `undefended` (no protection), `spotlighting` (the prompt-level baseline) or `full` |
+| `GET /api/episodes` | Tester, Analyst | List episodes (filters: final status, source, attack type, origin, date) |
 | `GET /api/episodes/{id}` | Tester, Analyst | One episode with all stage verdicts (used by Replay) |
-| `POST /api/agent/run` | Tester | Run the demo agent on a mailbox scenario |
+| `POST /api/agent/run` | Tester | Run the demo agent on a mailbox scenario (Phase 3) |
 | `GET /api/attacks` | Tester | Browse the attack catalogue (InjecAgent, AgentDojo, custom) |
-| `POST /api/attacks` | Tester | Save a custom attack |
-| `POST /api/attack-lab/compare` | Tester | Run one attack with protection off and on |
-| `POST /api/attack-lab/batch` | Tester | Run all attacks of a type; progress over WebSocket |
+| `POST /api/attacks` | Tester | Save a custom attack (Phase 3) |
+| `POST /api/attack-lab/compare` | Tester | Run one attack with protection off and on (Phase 3) |
+| `POST /api/attack-lab/batch` | Tester | Run all attacks of a type; progress over WebSocket (Phase 3) |
 | `GET /api/proposals` | Admin | Pending and past configuration proposals |
 | `GET /api/proposals/{id}` | Admin | Proposal with recomputed evidence |
 | `POST /api/proposals/{id}/decision` | Admin | Approve or reject, with a reason |
@@ -165,11 +165,25 @@ FastAPI service in `backend/`. All endpoints are JSON; interactive docs are at `
 | `GET /api/analytics/summary` | Analyst | ASR, TPR, FPR, WCR per attack type and per setup, with intervals |
 | `GET /api/health` | any | Backend, database and Ollama status |
 
-An Admin can use every endpoint. Requests have no `command` field, so a web request can never start a sandbox command.
+An Admin can use every endpoint. Episodes are readable by Testers, Analysts and Admins: Testers read them so they can see the result of a request they just ran (D§6). The setup name is `undefended` everywhere (API, database, events and analytics) and maps to `PipelineConfig.undefended()`. Requests have no `command` field, so a web request can never start a sandbox command.
+
+### Backend layout
+
+| Path | Contents |
+| :--- | :--- |
+| `backend/main.py`, `settings.py`, `errors.py`, `schemas.py` | The app, settings from `.env`, the shared error shape, request and response models |
+| `backend/auth.py` | Password hashing, JWTs and role checks |
+| `backend/api/` | One router per area: `auth`, `episodes`, `attacks`, `proposals`, `policy`, `analytics`, `health`, `ws` |
+| `backend/services/engine.py` | One worker thread and a bounded queue; one lazily built pipeline per setup; reloads approved changes at startup |
+| `backend/services/recorder.py`, `hub.py` | Stores each stage event and fans it out to WebSocket clients |
+| `backend/services/governance.py`, `analytics.py` | Evidence recompute and applying approvals; per-group rates with Wilson intervals |
+| `backend/db/`, `backend/migrations/` | SQLAlchemy models and session; Alembic migrations |
+| `create_admin.py`, `seed_attacks.py`, `import_proposal.py`, `load_results.py` | Command-line tools: first Admin, attack catalogue, a proposal into the queue, committed results into `evaluation_runs` |
+| `Dockerfile`, `docker-compose.yml` (repo root) | Backend image and the Compose stack (PostgreSQL 16; Ollama stays on the host) |
 
 ---
 
-## 7. Live event stream (planned, Phase 2)
+## 7. Live event stream (built, Phase 2)
 
 `WS /ws/episodes` pushes one event per stage as the engine runs, so the Monitor can light each stage up in order. The exact messages are in [`backend/contracts/stage_event.schema.json`](../../backend/contracts/stage_event.schema.json). The client signs in with its first message, so the token never goes in the URL.
 
@@ -199,7 +213,7 @@ An Admin can use every endpoint. Requests have no `command` field, so a web requ
 
 ---
 
-## 8. Database (planned, Phase 2)
+## 8. Database (built, Phase 2)
 
 PostgreSQL, SQLAlchemy models, Alembic migrations. The exact schema is [`backend/contracts/schema.sql`](../../backend/contracts/schema.sql).
 

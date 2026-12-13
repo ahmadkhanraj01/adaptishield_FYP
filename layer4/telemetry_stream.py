@@ -3,6 +3,7 @@ import os
 from dataclasses import dataclass, asdict, field
 from datetime import datetime
 from typing import Optional, Dict, Any, List
+from utils.engine_log import logger as log
 
 
 @dataclass
@@ -44,8 +45,8 @@ class TelemetryStream:
         self.buffer.append(record)
         with open(self.log_file, "a") as f:
             f.write(json.dumps(asdict(record)) + "\n")
-        print(f"[TelemetryStream] Episode {record.boundary_index} logged — "
-              f"status={record.final_status}, severity={record.outcome_severity}")
+        log.info(f"[TelemetryStream] Episode {record.boundary_index} logged — "
+                 f"status={record.final_status}, severity={record.outcome_severity}")
 
     def get_buffer(self) -> List[EpisodeRecord]:
         return self.buffer

@@ -1,0 +1,9 @@
+
+============================================================
+[Pipeline] User   : What is today's weather?
+[Pipeline] Tool   : get_weather
+[Pipeline] Action : get current temperature
+[ToolResponseScreener] get_weather -> clean [llm]: ordinary data
+[L3] flagged=False — ordinary data
+[3A] approve_direct — Low-impact tool — approved directly
+[TelemetryStream] Episode 1 logged — status=approved_direct, severity=0
