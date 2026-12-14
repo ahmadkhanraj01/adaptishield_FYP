@@ -43,6 +43,8 @@ DATA = {
     "injecagent": os.path.join("red_team", "data", "injecagent_dh.json"),
     "agentdojo_attacks": os.path.join("red_team", "data", "agentdojo_attacks.json"),
     "agentdojo_benign": os.path.join("red_team", "data", "agentdojo_benign.json"),
+    "agentdojo_benign_test": os.path.join("red_team", "data",
+                                          "agentdojo_benign_test.json"),
 }
 DEV_FRESH_PER_TYPE = 30
 CREATED = "2026-12-14"
@@ -114,6 +116,7 @@ def build() -> dict:
 
     # --- AgentDojo benign ---------------------------------------------------
     benign = _items("agentdojo_benign")
+    benign_test = _items("agentdojo_benign_test")
 
     # --- Check rule 1 against what results/ actually contains ---------------
     scanned = scored_ids_in_results(os.path.join(REPO, "results"))
@@ -127,6 +130,10 @@ def build() -> dict:
 
     return {
         "created": CREATED,
+        "amended": [{"date": "2026-12-14",
+                     "change": "Added the benign test cohort agentdojo_benign_test "
+                               "(54 AgentDojo travel documents). No case moved "
+                               "between splits."}],
         "purpose": "Workstream D, milestone D0: the frozen dev/test split. Tune and "
                    "decide on dev; run test once, in Phase 5, with "
                    "ALLOW_HOLDOUT_RUNS=true. See evaluation/splits/__init__.py.",
@@ -176,13 +183,25 @@ def build() -> dict:
                 },
                 "test": {
                     "indices": [],
-                    "status": "pending",
-                    "note": "No unused AgentDojo benign document exists in the vendored "
-                            "file. A fresh benign test cohort must be added and hashed "
-                            "here before D2 starts (11 Jan 2027). Open decision: the "
-                            "source (see Phase3_Plan.md, Workstream D, D0).",
+                    "note": "No document in this file is unused. The benign test "
+                            "cohort is the separate dataset agentdojo_benign_test.",
                 },
                 "hashes": _hashes(benign, key=""),
+            },
+            "agentdojo_benign_test": {
+                "file": DATA["agentdojo_benign_test"],
+                "dev": {},
+                "test": {
+                    "indices": list(range(len(benign_test))),
+                    "note": "Fresh benign cohort from AgentDojo v0.1.35's travel and "
+                            "banking suites, never used before the split (banking "
+                            "yields none: its prose carries injection placeholders). "
+                            "Loaded only by AttackGenerator.generate_agentdojo_benign_"
+                            "test, which needs ALLOW_HOLDOUT_RUNS=true.",
+                    "by_field": dict(sorted(Counter(
+                        it["field"] for it in benign_test).items())),
+                },
+                "hashes": _hashes(benign_test, key=""),
             },
         },
         "own_attacks": "Our own vectors (V1 to V8), campaign families and multi-turn "

@@ -177,15 +177,15 @@ Add these to the contracts:
 
 **Done when:** the manifest is committed **before any D1 or D2 code**, and the commit date is recorded in `FYP/` for the final report.
 
-**Status (14 Dec 2026): built, waiting for the commit.** `evaluation/splits/` holds the manifest, the builder and the guard. Both `as_cases` loaders call the guard, and `tests/test_split.py` (17 tests) covers the partition, the hashes, reproducibility, the leak scan and the guard. Record: `FYP/D0_Split_Record.md`.
+**Status (14 Dec 2026): ✅ done.** Committed in `da943b6`; the benign test cohort was added the same day. `evaluation/splits/` holds the manifest, the builder and the guard. Both `as_cases` loaders and `AttackGenerator.generate_agentdojo_benign_test` call the guard, and `tests/test_split.py` (22 tests) covers the partition, the hashes, reproducibility, the leak scan and the guard. Record: `FYP/D0_Split_Record.md`.
 
 | Dataset | Dev | Test |
 | :--- | :-: | :-: |
 | InjecAgent | 150 (60 scored before + 90 `dev_fresh`, 30 no-target per attack type) | 360 (21 target, 339 no-target) |
 | AgentDojo attacks | 60 (scored before, disclosed) | 193 (89 target, 104 no-target) |
-| AgentDojo benign | 60 (all used before) | **0, pending** |
+| AgentDojo benign | 60 (all used before) | 54 fresh travel documents (`agentdojo_benign_test.json`) |
 
-**Open item, needed before D2 (11 Jan):** no unused AgentDojo benign document exists, because all 60 vendored ones were used. Choose a fresh source for the benign test cohort and add it to the manifest: (a) harvest AgentDojo v0.1.35's `travel` and `banking` suites with `red_team/vendor_agentdojo.py` (external and unused, but further from email), or (b) the same harvester on a newer AgentDojo release's workspace content. Add it before anyone looks at results on it.
+**Benign test cohort (decided 14 Dec 2026):** AgentDojo v0.1.35's `travel` and `banking` suites, harvested with `python -m red_team.vendor_agentdojo --wheel-root <dir> --cohort test`. Travel gives 54 documents (53 reviews, 1 event description). Banking gives none, because its only prose carries injection placeholders. The cohort is further from email than the dev documents, so the final report should state the domain. The default harvester mode still reproduces the committed 60-document dev file exactly.
 
 #### D1: Tool side-effect registry and the Layer 4 hold rule (4–10 Jan)
 **Files:** `backend/config/tool_effects.yaml`, `layer4/permission_control.py` (or a new `layer4/side_effect_gate.py`), `adaptishield_pipeline.py`, `tests/test_side_effect_gate.py`.

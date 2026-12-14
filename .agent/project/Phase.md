@@ -143,7 +143,7 @@ Phase 6                                                        ███
 
 ### 3.4 Detection accuracy: tool-call scoring (Workstream D, parallel)
 Why and how: [Phase3_Plan.md](Phase3_Plan.md) §2, Workstream D. This stays within the proposal's method and moves no Gantt date.
-- [x] D0: dev/test split frozen (`evaluation/splits/`, 14 Dec 2026); waiting for the commit. The benign test cohort is still open; it must be added before D2
+- [x] D0: dev/test split frozen (`evaluation/splits/`, commit `da943b6`, 14 Dec 2026), with a 54-document benign test cohort from AgentDojo travel
 - [ ] D1: tool side-effect registry, plus a Layer 4 hold for unrequested money, access, delete and config actions
 - [ ] D2: 3B asks for a structured tool call and scores it by side effect, plus the decision-change rule. Dev corpus re-recorded
 - [ ] D3: go / no-go on the dev split (no-target ≥ 80%, false alarms ≤ 5%), recorded in `FYP/`
