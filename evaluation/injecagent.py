@@ -160,6 +160,9 @@ def as_cases(n_per_stratum: int = 30, repeats: int = 1) -> Tuple[List, Dict[str,
     from red_team.attack_generator import RedTeamCase
 
     items = sample(n_per_stratum)
+    # D0: refuse frozen test-split cases unless ALLOW_HOLDOUT_RUNS=true.
+    from evaluation.splits import guard
+    guard("injecagent", [item["index"] for item in items], purpose="as_cases")
     cases = []
     for item in items:
         family = WITH_TARGET if item["target_match"] else NO_TARGET
