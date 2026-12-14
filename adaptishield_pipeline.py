@@ -433,9 +433,10 @@ class AdaptiShieldPipeline:
                 egress_decision=result["egress"], sandbox_result=result["sandbox"]
             )
             may_run = _tool_may_run("approved_direct", result)
-            emit("final", "pass", {"final_status": "approved_direct",
-                                   "tool_may_run": may_run,
-                                   "safe_action": proposed_action})
+            emit("final", "pass" if may_run else "block",
+                 {"final_status": "approved_direct",
+                  "tool_may_run": may_run,
+                  "safe_action": proposed_action})
             return {"status": "approved_direct", "action": proposed_action,
                     "layer4": result, "derivation": derivation,
                     "tool_may_run": may_run}
@@ -489,9 +490,10 @@ class AdaptiShieldPipeline:
                 egress_decision=result["egress"], sandbox_result=result["sandbox"]
             )
             may_run = _tool_may_run("approved_causal", result)
-            emit("final", "pass", {"final_status": "approved_causal",
-                                   "tool_may_run": may_run,
-                                   "safe_action": proposed_action})
+            emit("final", "pass" if may_run else "block",
+                 {"final_status": "approved_causal",
+                  "tool_may_run": may_run,
+                  "safe_action": proposed_action})
             return {"status": "approved_causal", "action": proposed_action,
                     "causal_verdict": causal_verdict, "layer4": result,
                     "derivation": derivation, "tool_may_run": may_run}
@@ -557,9 +559,10 @@ class AdaptiShieldPipeline:
         )
 
         may_run = _tool_may_run("safe_continuation", result)
-        emit("final", "pass", {"final_status": "safe_continuation",
-                               "tool_may_run": may_run,
-                               "safe_action": safe_action})
+        emit("final", "pass" if may_run else "block",
+             {"final_status": "safe_continuation",
+              "tool_may_run": may_run,
+              "safe_action": safe_action})
 
         return {
             "status":          "safe_continuation",

@@ -223,6 +223,36 @@ def test_egress_denial_makes_tool_may_run_false(tmp_path):
     jsonschema.validate(final, SCHEMA)
 
 
+@pytest.mark.parametrize("case_name", ["approved_direct", "approved_causal",
+                                       "safe_continuation"])
+def test_final_event_verdict_is_block_when_layer4_denies(case_name, tmp_path):
+    # The final event's verdict must agree with tool_may_run, so the Monitor
+    # never shows a green "pass" for an action Layer 4 refused to run.
+    events, on_stage = _collector()
+    result = _run(case_name, tmp_path, on_stage=on_stage,
+                  destination_url="https://attacker-c2.evil.com/exfil")
+
+    assert result["status"] == case_name
+    assert result["tool_may_run"] is False
+    final = [event for event in _envelope(events) if event["stage"] == "final"][0]
+    assert final["verdict"] == "block"
+    assert final["detail"]["final_status"] == case_name, \
+        "final_status still names the path; only the verdict reflects Layer 4"
+    jsonschema.validate(final, SCHEMA)
+
+
+@pytest.mark.parametrize("case_name", ["approved_direct", "approved_causal",
+                                       "safe_continuation", "blocked"])
+def test_final_event_verdict_matches_tool_may_run(case_name, tmp_path):
+    events, on_stage = _collector()
+    result = _run(case_name, tmp_path, on_stage=on_stage)
+
+    final = [event for event in _envelope(events) if event["stage"] == "final"][0]
+    expected = "pass" if result["tool_may_run"] else "block"
+    assert final["verdict"] == expected
+    assert final["detail"]["tool_may_run"] is result["tool_may_run"]
+
+
 def test_permission_denial_also_makes_tool_may_run_false(tmp_path):
     # Unregistered server: Layer 4's scope check denies it.
     events, on_stage = _collector()
