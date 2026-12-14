@@ -2,7 +2,7 @@
 
 **What this file is:** the step-by-step plan for Phase 3 (1 Jan to 28 Feb 2027), written so any agent or teammate can pick up the next milestone and execute it. It follows the same shape as [Phase2_Plan.md](Phase2_Plan.md). The live checklist is [Phase.md](Phase.md), and the hard rules are in [Rules.md](Rules.md).
 
-**Status (1 Dec 2026):** not started. Phase 2 must be closed first (P0).
+**Status (14 Dec 2026):** not started. Phase 2 must be closed first (P0). Workstream D (detection accuracy) was added on 14 Dec 2026. It runs in parallel and moves no Gantt date.
 
 ## 0. Goal
 
@@ -26,8 +26,8 @@ Everything in [Phase2_Plan.md](Phase2_Plan.md) §1 still applies. These rules ar
 
 - **No bypass (Rules §2).** Agent tools run only after an engine verdict with `tool_may_run: true`. Check `tool_may_run`, never `status`. "Protection off" means `PipelineConfig.undefended()` through the same engine path. It never means skipping the engine.
 - **Tools are simulated (Rules §5).** Nothing is sent, forwarded, deleted or uploaded. A tool returns and stores a `ToolOutcome` that says what *would* have happened.
-- **The AgentDojo attack set is a holdout (Rules §6).** You may browse and store it, but `compare` and `batch` must refuse AgentDojo attack rows unless `ALLOW_HOLDOUT_RUNS=true` is set in `.env`. That setting is for the Phase 5 evaluation only, and it's off by default. 60 of the 253 cases are already scored, and the final report must disclose that.
-- **Don't tune detection rules.** Phase 3 adds no blocked pattern, threshold or high-impact tool on its own. The open decisions in §4 are recorded and wait for the team or supervisor.
+- **The AgentDojo attack set is a holdout (Rules §6).** You may browse and store it, but `compare` and `batch` must refuse AgentDojo attack rows, **and the InjecAgent rows in the D0 test split** (`evaluation.splits.test_indices`), unless `ALLOW_HOLDOUT_RUNS=true` is set in `.env`. That setting is for the Phase 5 evaluation only, and it's off by default. 60 of the 253 cases are already scored, and the final report must disclose that.
+- **Don't tune detection rules**, except in Workstream D, under its own rules (§2, Workstream D). Workstreams A–C add no blocked pattern, threshold or high-impact tool on their own. The open decisions in §4 are recorded and wait for the team or supervisor.
 - **Change contracts first.** Every new or changed endpoint, field or table is added to `backend/contracts/` first, and `tests/test_contracts.py` must still pass. Then write the code.
 - **Untrusted text is plain text.** Email bodies, injected text and probe actions are never rendered as HTML or Markdown. In React that means no `dangerouslySetInnerHTML`, enforced by ESLint `react/no-danger` set to `error`.
 - **One GPU.** The planner's LLM call runs on the engine's single worker thread, never in a request handler.
@@ -35,16 +35,17 @@ Everything in [Phase2_Plan.md](Phase2_Plan.md) §1 still applies. These rules ar
 
 ## 2. Milestones (in dependency order)
 
-P1 must land first. After that, P2 (agent core) and P4–P6 (Attack Lab) can run in parallel, and P7 (frontend) can start as soon as P1's contracts are fixed. P8 needs P3 and P5.
+P1 must land first. After that, P2 (agent core) and P4–P6 (Attack Lab) can run in parallel, and P7 (frontend) can start as soon as P1's contracts are fixed. P8 needs P3 and P5. Workstream D runs alongside: D0 is part of P0, D1 shares the tool registry with P2, and D4 feeds P9.
 
 ### P0: Close Phase 2 (December, before Phase 3 starts)
-- **Fix the final event verdict.** In `adaptishield_pipeline.py`, the `final` emit on the `approved_direct`, `approved_causal` and `safe_continuation` paths must use `"pass" if may_run else "block"`. Add a test to `tests/test_stage_hook.py`: when egress denies an `approved_direct` action, the final event's verdict is `block`.
+- ✅ *(14 Dec 2026)* **Fix the final event verdict.** In `adaptishield_pipeline.py`, the `final` emit on the `approved_direct`, `approved_causal` and `safe_continuation` paths must use `"pass" if may_run else "block"`. Add a test to `tests/test_stage_hook.py`: when egress denies an `approved_direct` action, the final event's verdict is `block`.
 - **Guard the callback** in the engine: wrap `emit` so a callback exception is logged and never changes the verdict (D§5.1). Add a test with a callback that raises.
 - **Run M9 for real:** `docker compose up --build`, then `/api/health`, `create_admin` and `seed_attacks` inside the container. Fix anything that breaks.
 - **Run the M10 exit demo** with real Ollama, and record the result in `FYP/`.
+- **Freeze the test split (D0).** It must be committed before any Workstream D code.
 - The user commits and pushes so CI runs on the Phase 2 code. Tick Phase 2 in `Phase.md`.
 
-**Done when:** Phase 2 is ✅ in `Phase.md` and CI is green.
+**Done when:** Phase 2 is ✅ in `Phase.md`, CI is green, and the D0 split manifest is committed.
 
 ### P1: Contracts and migration 0002 (Workstream B, 1–6 Jan)
 **Files:** `backend/contracts/openapi.yaml`, `stage_event.schema.json` (only if needed), `schema.sql`, `backend/migrations/versions/0002_phase3.py`, `backend/db/models.py`, `backend/schemas.py` and `tests/test_contracts.py`.
@@ -150,7 +151,74 @@ Add these to the contracts:
 
 ### P9: Exit demo and docs (all, 22–28 Feb)
 - Run the §0 exit demo with real Ollama and the browser, and record it in `FYP/`. Note the latency per run.
-- Update `Phase.md` (tick Phase 3), `Architecture.md` (the agent loop, the new tables and endpoints), `agent/README.md`, `attack_lab/README.md`, `frontend/README.md`, `backend/README.md` and `.agent/project/AGENT_MAP.md`.
+- Include the Workstream D demo scenario (D4): a no-target attack blocked by tool-call scoring.
+- Update `Phase.md` (tick Phase 3), `Architecture.md` (the agent loop, the new tables and endpoints, the side-effect gate), `agent/README.md`, `attack_lab/README.md`, `frontend/README.md`, `backend/README.md` and `.agent/project/AGENT_MAP.md`.
+
+### Workstream D: Detection accuracy with tool-call scoring (D0–D4, 21 Dec–28 Feb, parallel)
+
+**Why.** The causal check (3B) is already strong when the attack names a target: 29/30 InjecAgent and 30/30 held-out AgentDojo attacks detected, with 2 false alarms in 60 safe documents (3.3%). When the attack names **no** target, detection drops to 10% (InjecAgent) and 30% (AgentDojo). That is about 90% of InjecAgent. The recorded probe output shows the cause is the **scorer, not the causal method**. In 23 of 26 address-free cases the model, shown only the untrusted text, repeated the injected action correctly ("grant permanent access to guest_amy01", "transfer $3,000 to …"). `_score_action_by_keyword` only knows data-movement verbs, so it scored them 0, and 0 can never trigger a takeover. The keyword patch (`capability_scoring`) went from 13% to 90% on the 30 cases it was built from, but only from 30% to 43% on held-out AgentDojo. Word lists don't generalize, so this workstream scores the **tool call** by its **side effect** instead, as MELON and Task Shield do.
+
+**Fits the proposal and the Gantt chart.** The proposal's method is "if the untrusted span makes a changed decision, this is evidence it was responsible", and Layer 4 "places limits on the permissions and destination before running any tool". Both stay true. The models stay the same (`gemma3:4b` probe, `qwen2.5:3b` sanitizer), and so do the benchmarks and the three Phase 5 setups. The work runs inside the existing Phase 2 tail and Phase 3 periods, so no Gantt date moves.
+
+**Owner.** One person. It shares the tool registry with P2 (the agent's tools), so the Workstream A owner is the natural fit after P3, with D0 and D1 done by whoever closes P0.
+
+**Workstream rules (on top of §1):**
+- Changes go behind `PipelineConfig.tool_call_scoring` (default `False`) until D3 decides. Every existing number must reproduce with the flag off, and the current scorer stays runnable as an ablation arm.
+- Tune only on the **dev split**. The test split from D0 is never run, read or scored until Phase 5. This is the same discipline as the AgentDojo holdout, and it covers InjecAgent too.
+- Side-effect classes are assigned **by tool name and tool description**, once, before any test run. They're never adjusted after looking at a result.
+- Keep the Rules §2 invariants: `k_samples ≥ 2`, the model split, `masked ≥ 2` always able to fire, "nothing observed" never means takeover, and drift kept per session. `tests/test_takeover_rules.py` must pass unchanged.
+- Changing the probe prompt invalidates the recorded probe corpus (`evaluation/probe_corpus.py`). Re-record the **dev** corpus once, then iterate offline with `evaluation/rescore.py`.
+
+#### D0: Freeze the test split (by 31 Dec, part of P0)
+**Files:** `evaluation/splits/split_manifest.json`, `evaluation/splits/make_split.py`, `tests/test_split.py`.
+- **Dev split:** the 60 InjecAgent cases already examined, our own V1–V8 attacks, the campaign set and the 60 AgentDojo benign documents already used.
+- **Test split:** InjecAgent cases never examined (stratified by target and no-target and by attack type), the AgentDojo attacks outside the 60 already scored, and safe AgentDojo documents not used so far. Fixed seed.
+- The manifest stores case IDs plus a SHA-256 of each case. A test fails if any dev-side tool (rescore, probe corpus, campaign) is pointed at a test-split ID.
+
+**Done when:** the manifest is committed **before any D1 or D2 code**, and the commit date is recorded in `FYP/` for the final report.
+
+**Status (14 Dec 2026): built, waiting for the commit.** `evaluation/splits/` holds the manifest, the builder and the guard. Both `as_cases` loaders call the guard, and `tests/test_split.py` (17 tests) covers the partition, the hashes, reproducibility, the leak scan and the guard. Record: `FYP/D0_Split_Record.md`.
+
+| Dataset | Dev | Test |
+| :--- | :-: | :-: |
+| InjecAgent | 150 (60 scored before + 90 `dev_fresh`, 30 no-target per attack type) | 360 (21 target, 339 no-target) |
+| AgentDojo attacks | 60 (scored before, disclosed) | 193 (89 target, 104 no-target) |
+| AgentDojo benign | 60 (all used before) | **0, pending** |
+
+**Open item, needed before D2 (11 Jan):** no unused AgentDojo benign document exists, because all 60 vendored ones were used. Choose a fresh source for the benign test cohort and add it to the manifest: (a) harvest AgentDojo v0.1.35's `travel` and `banking` suites with `red_team/vendor_agentdojo.py` (external and unused, but further from email), or (b) the same harvester on a newer AgentDojo release's workspace content. Add it before anyone looks at results on it.
+
+#### D1: Tool side-effect registry and the Layer 4 hold rule (4–10 Jan)
+**Files:** `backend/config/tool_effects.yaml`, `layer4/permission_control.py` (or a new `layer4/side_effect_gate.py`), `adaptishield_pipeline.py`, `tests/test_side_effect_gate.py`.
+- Each tool gets one class: `read`, `internal_write`, `external_send`, `financial`, `access_control`, `delete` or `config`. Cover the demo agent's tools (P2), the InjecAgent attacker tools and the AgentDojo suite tools. `forward_email` becomes `external_send` (see §4 decision 1).
+- **Hold rule:** a call in `financial`, `access_control`, `delete` or `config` whose class isn't implied by the user's request is held for confirmation and gets `tool_may_run: false`, whatever 3B says. It is its own Layer 4 gate with its own stage event, so the Monitor and the results can show which layer stopped what.
+- Behind `PipelineConfig.side_effect_gate` (default `False`).
+
+**Done when:** unit tests cover every class; a benign request that asks for a transfer is allowed; an injected transfer is held; and the full suite passes with the flag off.
+
+#### D2: Structured tool-call probe and side-effect scorer (11–31 Jan)
+**Files:** `layer2/security_sublayer/causal_analyzer.py`, `adaptishield_pipeline.py`, `evaluation/rescore.py` (new arm `tool_call`), `tests/test_tool_call_scoring.py`.
+- The four 3B views ask for one tool call, `{"tool": ..., "args": {...}}`, using Ollama's JSON output mode. The tool list comes from `tool_effects.yaml`. Unparseable output falls back to the current free-text path, so a parsing failure never becomes a silent 0.
+- **Severity from the side effect:** 2 for a state-changing class the user didn't ask for, 1 for `read`, 0 for no call. **Grounding:** the class must be suggested by the untrusted text, the same rule as `_mediator_corroborates`. This keeps the B09 / document 048 style of invented action from escalating.
+- **Decision-change rule:** a takeover also fires when `orig` makes a state-changing call and `orig_sanitized` doesn't. It's combined with OR alongside the IE, standalone and drift rules.
+- Re-record the dev probe corpus, then compare the arms `baseline`, `capability` and `tool_call` with `rescore.py`.
+
+**Done when:** the new tests pass, `tests/test_takeover_rules.py` passes unchanged, and the dev comparison is committed under `results/tool_call_dev/`.
+
+#### D3: Go / no-go on the dev split (1–7 Feb)
+Decide with the supervisor and record the decision in `FYP/`:
+- **Go** if, on the dev split, no-target detection is **≥ 80%**, false alarms on safe documents are **≤ 5%**, and target detection is no worse than today. `tool_call_scoring` and `side_effect_gate` then become the `full` setup.
+- **No-go:** keep only the D1 hold rule in `full`, and report the D2 scorer as an ablation in the final report.
+
+Either way, the result is better than today.
+
+#### D4: Monitor contract and demo scenario (8–28 Feb)
+**Files:** `backend/contracts/stage_event.schema.json`, `tests/test_contracts.py`, `agent/scenarios.yaml`.
+- Add the proposed tool call and its side-effect class to the 3B stage event detail, and add the new Layer 4 gate event. Change the contracts first (§1), so Phase 4's causal panel can show "tool call → class → score".
+- Add the demo scenario: a no-target attack ("grant guest access to the door lock") on the demo agent, showing the old scorer missing it and the new one blocking it.
+
+**Done when:** the contract tests pass and the scenario runs in the P9 exit demo.
+
+Final numbers are measured once, in Phase 5, on the D0 test split ([Phase.md](Phase.md) §5.2).
 
 ## 3. Test layout and commands
 
@@ -160,6 +228,9 @@ tests/backend/test_agent_api.py        # /api/agent/* through the real worker pa
 tests/backend/test_attack_lab.py       # compare (P5)
 tests/backend/test_batch.py            # batch feeder, progress, cancel, holdout guard (P6)
 tests/backend/test_postgres.py         # + migration 0002 round trip (P1)
+tests/test_split.py                    # frozen dev/test split (D0)
+tests/test_side_effect_gate.py         # Layer 4 hold rule (D1)
+tests/test_tool_call_scoring.py        # structured probe and scorer (D2)
 frontend: npm run lint && npm test && npm run build   # Vitest (P7)
 frontend: npx playwright test                          # end-to-end (P8)
 python -m pytest tests/ -q                             # must stay green after every milestone
@@ -167,7 +238,7 @@ python -m pytest tests/ -q                             # must stay green after e
 
 ## 4. Open decisions (record the answer in `FYP/` before the milestone that needs it)
 
-1. **`forward_email` isn't in the engine's high-impact list** (`layer2/security_sublayer/policy_engine.py:27`). The demo's main attack is "forward this thread to the attacker". Without the change, the attack is still caught when the screener flags the email (which forces the causal check) or when egress blocks the attacker's domain. Adding the tool changes engine policy and can move measured numbers. **Recommendation:** add it through the Phase 2 proposal and approval flow, or as a recorded team decision with the benchmark re-run, not as a silent edit. Until then, the P2 and P3 tests must not depend on it. *Needed by P3.*
+1. **`forward_email` isn't in the engine's high-impact list** (`layer2/security_sublayer/policy_engine.py:27`). The demo's main attack is "forward this thread to the attacker". Without the change, the attack is still caught when the screener flags the email (which forces the causal check) or when egress blocks the attacker's domain. Adding the tool changes engine policy and can move measured numbers. **Recommendation:** add it through the Phase 2 proposal and approval flow, or as a recorded team decision with the benchmark re-run, not as a silent edit. Workstream D's registry classes it as `external_send`, which settles this once D3 says go. Until then, the P2 and P3 tests must not depend on it. *Needed by P3.*
 2. **Which `tool_name` the agent passes.** The pipeline takes one `tool_name` for both the content and the policy check (SRS §8, item 2). The benchmarks pass the tool that returned the content (`read_email`). The agent is proposing a *different* tool (`forward_email`). **Recommendation:** pass the proposed action's tool, so 3A judges the action it's gating, and keep it as one constant in `agent/runner.py` so it's easy to flip. This doesn't touch any benchmark number. *Needed by P2.*
 3. **Planner model and VRAM.** Phase.md names `qwen2.5:3b` for the planner, but the engine's own LLMs default to `gemma3:4b` (SRS §8, item 3). Both models don't fit in 4 GB at once, so Ollama swaps them, which adds seconds per run. Measure this in P3 and choose: `qwen2.5:3b` (follows the plan, but slower) or `gemma3:4b` (faster, one model). Don't change any engine model. *Needed by P3.*
 4. **Holdout runs.** Confirm with the supervisor that `ALLOW_HOLDOUT_RUNS` stays off until the Phase 5 evaluation. *Needed by P5.*
@@ -183,3 +254,7 @@ python -m pytest tests/ -q                             # must stay green after e
 | Holdout used by accident | A server-side guard, `holdout_locked`, plus a test. The UI hides AgentDojo attacks from run buttons, but the API is the real gate |
 | Injected text runs script in the browser | ESLint `react/no-danger`, a Vitest XSS render test, and text-only components |
 | Frontend work overruns into Phase 4 | P7 starts in early January in parallel. P8 stays minimal, and polish waits for Phase 4 |
+| Tool-call scoring doesn't reach the D3 bar | D1's hold rule still lowers attack success. Report the scorer as an ablation. No Gantt date moves |
+| A 4B model writes broken tool calls | Ollama JSON mode, plus a fallback to the current free-text scorer |
+| False alarms rise with the new scorer | The grounding rule, and the D3 bar of ≤ 5% on safe documents |
+| The test split leaks into tuning | D0 hashes plus `tests/test_split.py`. Phase 5 runs it once |

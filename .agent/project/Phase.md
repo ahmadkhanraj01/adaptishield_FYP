@@ -141,6 +141,14 @@ Phase 6                                                        ███
 - [ ] **Frontend scaffold** (so Phase 4 starts on a working base): Vite + React + Tailwind project in `frontend/`, routing, layout, API client, login page
 - [ ] Minimal Attack Lab page to drive this phase's demos
 
+### 3.4 Detection accuracy: tool-call scoring (Workstream D, parallel)
+Why and how: [Phase3_Plan.md](Phase3_Plan.md) §2, Workstream D. This stays within the proposal's method and moves no Gantt date.
+- [x] D0: dev/test split frozen (`evaluation/splits/`, 14 Dec 2026); waiting for the commit. The benign test cohort is still open; it must be added before D2
+- [ ] D1: tool side-effect registry, plus a Layer 4 hold for unrequested money, access, delete and config actions
+- [ ] D2: 3B asks for a structured tool call and scores it by side effect, plus the decision-change rule. Dev corpus re-recorded
+- [ ] D3: go / no-go on the dev split (no-target ≥ 80%, false alarms ≤ 5%), recorded in `FYP/`
+- [ ] D4: stage-event contract shows the tool call and its class, plus a no-target demo scenario
+
 **Deliverable:** from the browser, run an InjecAgent attack against the demo agent with protection on and off and see the difference.
 
 ---
@@ -202,6 +210,9 @@ Phase 6                                                        ███
 - [ ] InjecAgent (510 cases) and AgentDojo (60 benign, 253 attacks) run through **three setups**: no defense, Spotlighting, full AdaptiShield
 - [ ] ASR, detection rate, FPR and WCR reported **per attack type** with 95% Wilson intervals
 - [ ] AgentDojo attacks kept as a **holdout**: no rule tuning after looking at them ([Rules.md](Rules.md) §6)
+- [ ] Final numbers come from the **frozen test split** (D0), run once. Dev-split numbers are never reported as results
+- [ ] Scorer ablation on the same cases: keyword scorer vs tool-call scorer, paired with McNemar. The Layer 4 hold rule is reported separately, so detection and end-to-end attack success can both be seen
+- [ ] Disclose that 60 of the 253 AgentDojo attacks were scored before the split
 - [ ] Results committed under `results/` and shown in Analytics
 
 ### 5.3 Application security testing
@@ -228,6 +239,7 @@ Phase 6                                                        ███
 - [ ] Developer guide: setup, architecture, API reference
 - [ ] Final FYP report
 - [ ] Demo video (backup for the live demo)
+- [ ] Demo script: no defense → same attack with protection on → a no-target attack (the improvement) → a safe document passes → Layer 4 backstop with 3B off → Admin approval → per-attack-type Analytics
 - [ ] Final presentation slides and speaker notes
 - [ ] Final presentation delivered
 
@@ -244,3 +256,4 @@ Phase 6                                                        ███
 | Frontend work is compressed into two months | Frontend scaffold starts in Phase 3; the Phase 1 wireframes are settled early |
 | Ollama not available on the demo machine | Replay mode works without a model; demo video as a backup |
 | Tuning rules on the holdout set by accident | Holdout rule in [Rules.md](Rules.md) §6; rules frozen before Phase 5 evaluation |
+| Low detection of attacks that name no target | Workstream D (§3.4): tool-call scoring plus a Layer 4 hold rule, with a go / no-go gate on the dev split |

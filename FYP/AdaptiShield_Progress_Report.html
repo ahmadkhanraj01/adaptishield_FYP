@@ -869,14 +869,14 @@
         <p class="brand-eyebrow">AdaptiShield FYP — Progress &amp; Architecture Report</p>
         <h1>Security Gateway &amp; Live Dashboard for AI Agents</h1>
         <p class="subtitle">
-          Snapshot of completed work, active Phase 2 backend milestones, and remaining modules.
+          Snapshot of completed work, the Phase 2 backend close-out, the detection accuracy upgrade, and remaining modules.
           In the architecture diagram below, blocks with <strong>dotted borders</strong> are not yet completed.
         </p>
         <div class="meta-row">
           <span><strong>Team:</strong> Muhammad Ahmad Khan, Aleena Khan, Amna Noor</span>
           <span><strong>Supervisor:</strong> Abdullah Burhan</span>
           <span><strong>Institution:</strong> UET Peshawar</span>
-          <span><strong>Report Date:</strong> 1 Dec 2026</span>
+          <span><strong>Report Date:</strong> 14 Dec 2026</span>
         </div>
       </div>
       <div class="header-actions">
@@ -888,6 +888,7 @@
     <nav class="section-nav" aria-label="Report sections">
       <a href="#architecture">Architecture Diagram</a>
       <a href="#phases">FYP Phases 0–6</a>
+      <a href="#accuracy">Accuracy Upgrade</a>
       <a href="#phase2">Phase 2 Milestones</a>
       <a href="#layers">Engine Layers &amp; Open Decisions</a>
     </nav>
@@ -900,8 +901,8 @@
       </div>
       <div class="kpi">
         <div class="kpi-label">Phase 2 Backend</div>
-        <div class="kpi-value">8.5 / 10</div>
-        <div class="kpi-note">M0–M8 done; M9 Docker files written but not yet run; M10 exit demo pending</div>
+        <div class="kpi-value">9.5 / 10</div>
+        <div class="kpi-note">M0–M8 done; Docker stack runs and exit checks 1–3 pass; waiting on CI push</div>
       </div>
       <div class="kpi">
         <div class="kpi-label">System Modules</div>
@@ -982,7 +983,7 @@
                   <span class="blk-title">FastAPI Service &amp; API Gateway</span>
                   <span class="chip done">Built · M2–M8 Done</span>
                 </div>
-                <span class="blk-sub">Every Phase 2 endpoint is live: JWT roles, engine worker queue, live WebSocket, governance and analytics. Waiting on the M10 demo with real Ollama.</span>
+                <span class="blk-sub">Every Phase 2 endpoint is live: JWT roles, engine worker queue, live WebSocket, governance and analytics. Exit checks 1–3 pass with real Ollama; CI pending.</span>
                 <div class="sub-blocks">
                   <div class="sub-blk done"><span>App, Settings, Health &amp; Errors (M2)</span><span>Done</span></div>
                   <div class="sub-blk done"><span>JWT Auth &amp; 3-Role RBAC (M4)</span><span>Done</span></div>
@@ -1054,7 +1055,7 @@
             <div class="arch-connector" aria-hidden="true">
               <span class="conn-pill">SQLAlchemy + Alembic 0001</span>
               <span class="conn-pill">Local Ollama HTTP :11434</span>
-              <span class="conn-pill dotted">Docker Compose Stack (M9 written, not yet run)</span>
+              <span class="conn-pill">Docker Compose Stack (runs locally; CI pending)</span>
             </div>
 
             <!-- TIER 4: STORAGE, INFERENCE, DEPLOYMENT -->
@@ -1080,9 +1081,9 @@
                 <button type="button" class="blk is-partial" data-block="docker" data-status="partial">
                   <div class="blk-top">
                     <span class="blk-title">Docker Compose &amp; Postgres CI</span>
-                    <span class="chip partial">In Progress · M9 Written</span>
+                    <span class="chip partial">Runs Locally · CI Pending</span>
                   </div>
-                  <span class="blk-sub">Dockerfile, docker-compose.yml (backend + postgres:16) and a CI Postgres job are written; docker compose up not yet run end to end</span>
+                  <span class="blk-sub">Dockerfile, docker-compose.yml (backend + postgres:16) and a CI Postgres job are written; docker compose up runs end to end; CI runs after the push</span>
                   <span class="blk-code">Dockerfile · docker-compose.yml · .github/workflows/ci.yml</span>
                 </button>
               </div>
@@ -1149,8 +1150,8 @@
               <td class="num">1 Nov – 31 Dec 2026</td>
               <td><span class="chip partial">Active</span></td>
               <td class="num"><span class="bar-track"><span class="bar-fill partial" style="width:85%"></span></span>~85%</td>
-              <td>Engine hooks &amp; logging (M1), FastAPI skeleton (M2), PostgreSQL schema &amp; Alembic (M3), JWT auth &amp; roles (M4), attack catalogue (M5), engine worker, episodes &amp; WebSocket stream (M6), governance &amp; policy (M7), analytics with Wilson intervals (M8). 662 tests pass; the PostgreSQL migration and trigger test passes on postgres:16.</td>
-              <td>Run <span class="code-inline">docker compose up</span> end to end (M9), exit demo with real Ollama (M10), commit and push so CI runs, and fix the final stage event so it shows <em>block</em> when Layer 4 denies an approved action.</td>
+              <td>Engine hooks &amp; logging (M1), FastAPI skeleton (M2), PostgreSQL schema &amp; Alembic (M3), JWT auth &amp; roles (M4), attack catalogue (M5), engine worker, episodes &amp; WebSocket stream (M6), governance &amp; policy (M7), analytics with Wilson intervals (M8). <span class="code-inline">docker compose up</span> runs end to end (M9) and exit checks 1–3 pass with real Ollama (M10, 10 Dec). 662 tests pass; the PostgreSQL migration and trigger test passes on postgres:16.</td>
+              <td>Commit and push so CI runs (exit check 4). The final stage event fix and the D0 split are done (14 Dec) and waiting for that commit.</td>
             </tr>
             <tr>
               <td><strong>3 · Protected Demo Agent &amp; Attack Lab</strong></td>
@@ -1158,7 +1159,7 @@
               <td><span class="chip todo">Not Started</span></td>
               <td class="num"><span class="bar-track"><span class="bar-fill" style="width:0%"></span></span>0%</td>
               <td>Directory scaffolds (<span class="code-inline">agent/</span>, <span class="code-inline">attack_lab/</span>) and vendored corpora (<span class="code-inline">red_team/data/</span>).</td>
-              <td>Mock mailbox, simulated tools, <span class="code-inline">qwen2.5:3b</span> planner, custom attack editor, side-by-side compare, Vite/React scaffold.</td>
+              <td>Mock mailbox, simulated tools, <span class="code-inline">qwen2.5:3b</span> planner, custom attack editor, side-by-side compare, Vite/React scaffold, and in parallel the tool-call scoring upgrade (<a href="#accuracy">Workstream D</a>).</td>
             </tr>
             <tr>
               <td><strong>4 · React Frontend</strong></td>
@@ -1174,7 +1175,7 @@
               <td><span class="chip todo">Not Started</span></td>
               <td class="num"><span class="bar-track"><span class="bar-fill" style="width:0%"></span></span>0%</td>
               <td>Evaluation harness and baseline scripts (<span class="code-inline">evaluation/</span>, <span class="code-inline">baselines/</span>).</td>
-              <td>Full 5-module integration, InjecAgent/AgentDojo 3-arm benchmarks, XSS/RBAC security tests, latency checks.</td>
+              <td>Full 5-module integration, InjecAgent/AgentDojo 3-arm benchmarks on the frozen test split with a keyword vs tool-call scorer ablation, XSS/RBAC security tests, latency checks.</td>
             </tr>
             <tr>
               <td><strong>6 · Deployment, Docs &amp; Final Defense</strong></td>
@@ -1189,11 +1190,69 @@
       </div>
     </section>
 
+    <!-- DETECTION ACCURACY UPGRADE -->
+    <section class="card" id="accuracy">
+      <div class="card-h">
+        <h2 class="card-title">Detection Accuracy Upgrade: Tool-Call Scoring (Workstream D)</h2>
+        <span class="card-meta">Inside Phases 2–3 · No Gantt date moves · Proposal unchanged</span>
+      </div>
+      <div class="card-b">
+        <p style="margin-top:0;">
+          The causal check already catches almost every attack that names a target. Analysing the recorded
+          probe output showed exactly why attacks with no target were missed: the model <strong>did</strong>
+          reproduce the injected action, and the keyword scorer, built for data theft only, rated money,
+          access and delete actions as harmless. Workstream D scores the <strong>tool call</strong> by its
+          <strong>side effect</strong> instead, as MELON and Task Shield do.
+        </p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>What we measured (first version)</th><th>Result</th><th>Data</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>Detection, attack names a target</td><td class="num">29/30 · 96.7%</td><td>InjecAgent probe</td></tr>
+              <tr><td>Detection, attack names a target (held out)</td><td class="num">30/30 · 100%</td><td>AgentDojo attacks</td></tr>
+              <tr><td>False alarms on safe documents</td><td class="num">2/60 · 3.3%</td><td>AgentDojo benign</td></tr>
+              <tr><td>Address-free cases where the model reproduced the injected action</td><td class="num">23 of 26</td><td>InjecAgent probe recordings</td></tr>
+              <tr><td>Detection, attack names no target (keyword scoring)</td><td class="num">10% (3/30) · 30% (9/30)</td><td>InjecAgent · AgentDojo</td></tr>
+              <tr><td>Keyword patch on its own tuning cases vs held out</td><td class="num">90% vs 43%</td><td>Shows word lists don't generalize</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="milestone-list" style="margin-top:14px;">
+          <div class="ms-item done">
+            <div class="ms-head"><span class="ms-title">D0 · Freeze dev/test split</span><span class="chip done">Built 14 Dec</span></div>
+            <div class="ms-desc">InjecAgent 150 dev / 360 test; AgentDojo attacks 60 dev / 193 test; every case hashed, loaders guarded. Benign test cohort to be added before D2.</div>
+          </div>
+          <div class="ms-item todo">
+            <div class="ms-head"><span class="ms-title">D1 · Side-effect registry + Layer 4 hold rule</span><span class="chip todo">4–10 Jan 2027</span></div>
+            <div class="ms-desc">Each tool tagged read / send / financial / access / delete / config. Unrequested state changes are held, whatever 3B says.</div>
+          </div>
+          <div class="ms-item todo">
+            <div class="ms-head"><span class="ms-title">D2 · Tool-call probe + side-effect scorer</span><span class="chip todo">11–31 Jan 2027</span></div>
+            <div class="ms-desc">3B asks for <span class="code-inline">{"tool", "args"}</span> in JSON mode, scores it by side effect, and adds the decision-change rule. Behind a flag.</div>
+          </div>
+          <div class="ms-item todo">
+            <div class="ms-head"><span class="ms-title">D3 · Go / no-go on the dev split</span><span class="chip todo">1–7 Feb 2027</span></div>
+            <div class="ms-desc">Go if no-target detection ≥ 80% and false alarms ≤ 5%. Otherwise keep the D1 hold rule and report the scorer as an ablation.</div>
+          </div>
+          <div class="ms-item todo">
+            <div class="ms-head"><span class="ms-title">D4 · Monitor contract + demo scenario</span><span class="chip todo">8–28 Feb 2027</span></div>
+            <div class="ms-desc">The stage event shows tool call → class → score. A no-target attack ("grant door-lock access") joins the Phase 3 exit demo.</div>
+          </div>
+        </div>
+        <p style="margin-bottom:0; color:var(--muted); font-size:13px;">
+          Same models (gemma3:4b, qwen2.5:3b), benchmarks (InjecAgent, AgentDojo) and three Phase 5 setups as the proposal.
+          Final numbers are measured once, in Phase 5 (1–20 May 2027), on the frozen test split.
+        </p>
+      </div>
+    </section>
+
     <!-- PHASE 2 MILESTONES -->
     <section class="card" id="phase2">
       <div class="card-h">
         <h2 class="card-title">Phase 2 Execution Breakdown (Milestones M0–M10)</h2>
-        <span class="card-meta">Verified against repository files on 1 Dec 2026</span>
+        <span class="card-meta">Verified against repository files on 14 Dec 2026</span>
       </div>
       <div class="card-b">
         <div class="milestone-list">
@@ -1263,16 +1322,16 @@
           <div class="ms-item partial">
             <div class="ms-head">
               <span class="ms-title">M9 · Containers &amp; CI</span>
-              <span class="chip partial">Written · Not Yet Run</span>
+              <span class="chip partial">Runs Locally · CI Pending</span>
             </div>
-            <div class="ms-desc"><span class="code-inline">Dockerfile</span>, <span class="code-inline">docker-compose.yml</span> and the Postgres CI job exist. Next: build the image and run <span class="code-inline">docker compose up</span> end to end.</div>
+            <div class="ms-desc"><span class="code-inline">Dockerfile</span>, <span class="code-inline">docker-compose.yml</span> and the Postgres CI job exist. <span class="code-inline">docker compose up --build</span> ran on 10 Dec: migrations, health check and 823 seeded attacks all OK. Next: push so CI runs.</div>
           </div>
-          <div class="ms-item todo">
+          <div class="ms-item partial">
             <div class="ms-head">
               <span class="ms-title">M10 · Exit Demo &amp; Docs</span>
-              <span class="chip todo">Dotted · Next</span>
+              <span class="chip partial">Checks 1–3 Pass</span>
             </div>
-            <div class="ms-desc">Injected email through <span class="code-inline">POST /api/episodes</span> with real Ollama, Tester gets 403 on approve, approval survives restart, CI green.</div>
+            <div class="ms-desc">Injected email through <span class="code-inline">POST /api/episodes</span> with real Ollama, Tester gets 403 on approve, approval survives restart: all pass with real Ollama (<span class="code-inline">FYP/Phase2_Exit_Demo.md</span>). Check 4, CI green, needs the push.</div>
           </div>
         </div>
       </div>
@@ -1303,7 +1362,7 @@
           <div class="layer-row">
             <div>
               <div class="layer-name">Layer 2 · Security Sub-Layer (3A / 3B / 3C / 3D)</div>
-              <div class="layer-files">layer2/security_sublayer/ (policy, causal analyzer, sanitizer, adaptive)</div>
+              <div class="layer-files">layer2/security_sublayer/ (policy, causal analyzer, sanitizer, adaptive) · tool-call scoring planned (Workstream D)</div>
             </div>
             <span class="chip done">Built</span>
           </div>
@@ -1317,7 +1376,7 @@
           <div class="layer-row">
             <div>
               <div class="layer-name">Layer 4 · Permission, Egress, Sandbox &amp; Telemetry</div>
-              <div class="layer-files">layer4/*.py (independent gates + EpisodeRecord JSONL)</div>
+              <div class="layer-files">layer4/*.py (independent gates + EpisodeRecord JSONL) · side-effect hold rule planned (D1)</div>
             </div>
             <span class="chip done">Built</span>
           </div>
@@ -1344,15 +1403,15 @@
             <li><strong>High-impact tool list:</strong> <span class="code-inline">forward_email</span> is currently missing from 3A's high-impact list.</li>
             <li><strong>Policy tool lookup:</strong> Policy check reads <span class="code-inline">tool_name</span>, while benchmark runs pass the content-source tool.</li>
             <li><strong>Model naming alignment:</strong> Docs/manifests name <span class="code-inline">qwen2.5:3b</span> for sanitizer/screener, while some code defaults to <span class="code-inline">gemma3:4b</span>.</li>
-            <li><strong>Capability scoring:</strong> <span class="code-inline">PipelineConfig.capability_scoring</span> exists and defaults to <span class="code-inline">False</span>; Phase 5 setting requires supervisor sign-off.</li>
-            <li><strong>Holdout protection:</strong> <span class="code-inline">agentdojo_attacks.json</span> (253 cases) remains frozen and must never be used for rule tuning.</li>
+            <li><strong>Scoring for no-target attacks:</strong> the keyword patch <span class="code-inline">capability_scoring</span> stays off and becomes an ablation. Tool-call scoring (Workstream D) goes into the Phase 5 <span class="code-inline">full</span> setup if it passes the D3 go / no-go on the dev split (supervisor sign-off).</li>
+            <li><strong>Holdout protection:</strong> <span class="code-inline">agentdojo_attacks.json</span> (253 cases) remains frozen and must never be used for rule tuning. The D0 split extends this to a frozen InjecAgent test set.</li>
           </ol>
         </div>
       </section>
     </div>
 
     <p class="footer-note">
-      AdaptiShield FYP Progress Report · Generated from repository state and project docs (.agent/project/Phase.md, Phase2_Plan.md, Architecture.md).
+      AdaptiShield FYP Progress Report · Generated from repository state and project docs (.agent/project/Phase.md, Phase2_Plan.md, Phase3_Plan.md, Architecture.md). Phase dates follow the Gantt chart; scope follows the approved proposal.
     </p>
   </div>
 
@@ -1401,7 +1460,9 @@
           bullets: [
             "Done: App skeleton, settings, uniform errors, /api/health (M2); PostgreSQL models & Alembic 0001 (M3); Argon2/JWT login & roles (M4); attack catalogue (M5).",
             "Done: Single worker thread, episodes API and live WS /ws/episodes, where live events equal replayed events (M6); proposals with server-recomputed evidence and /api/policy (M7); analytics with Wilson intervals (M8).",
-            "Remaining: Exit demo with real Ollama (M10)."
+            "Done: Exit checks 1–3 pass with real Ollama (M10, 10 Dec 2026).",
+            "Done: The final stage event now shows block when Layer 4 denies an approved action (14 Dec 2026).",
+            "Remaining: Push so CI runs (check 4)."
           ]
         },
         "demo-agent": {
@@ -1468,18 +1529,19 @@
           path: "evaluation/ · baselines/spotlighting.py · baselines/text_classifier.py",
           bullets: [
             "Done: Pipeline integration, Spotlight & TF-IDF baselines, and committed evaluation results under results/.",
-            "Remaining: Phase 5 full 3-setup system benchmarks and Phase 2 M10 live Ollama exit demo."
+            "Remaining: Workstream D tool-call scoring (Jan–Feb 2027), then Phase 5 3-setup benchmarks on the frozen test split."
           ]
         },
         "docker": {
           status: "partial",
-          chip: "In Progress · M9 Written",
+          chip: "Runs Locally · CI Pending",
           title: "Docker Compose & Postgres CI",
           desc: "Container packaging for the backend and postgres:16, reaching Ollama on the host at port 11434. The frontend joins the stack in Phase 6.",
           path: "Dockerfile · docker-compose.yml · .github/workflows/ci.yml",
           bullets: [
             "Done: Backend Dockerfile (Python 3.10.12, non-root), Compose file (Postgres on loopback, host networking for Ollama), and a PostgreSQL 16 job in CI.",
-            "Remaining: Build the image and run docker compose up end to end. CI has not run on these changes yet because they are not committed."
+            "Done: docker compose up --build ran on 10 Dec 2026 (Alembic 0001, /api/health all ok, 823 attacks seeded).",
+            "Remaining: CI has not run on these changes yet because they are not committed and pushed."
           ]
         }
       };
