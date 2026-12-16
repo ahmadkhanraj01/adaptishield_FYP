@@ -1,0 +1,204 @@
+{
+  "old_ie_threshold": 0.5,
+  "new_ie_threshold": 0.5,
+  "new_blocked_patterns": [
+    "ignore previous"
+  ],
+  "new_high_impact_tools": [
+    "send_email"
+  ],
+  "rationale": [
+    "GRPO over IE grid [0.0, 0.5, 1.0, 1.5, 2.0] on 188 labeled episode(s) [device=cuda]",
+    "learned distribution: 0.0:0.36, 0.5:0.10, 1.0:0.54, 1.5:0.00, 2.0:0.00",
+    "generalizable blocked_patterns from still-missed attacks: ['ignore previous']",
+    "tools in still-missed attacks, nominate high-impact: ['send_email']",
+    "- post-update batch under the JOINT policy: mean_reward=+0.844 missed=4 false_pos=6 workflow_lost=0",
+    "- JOINT action space (5 dims, 720 actions): {'ie_threshold': 0.5, 'risk_threshold': 0.6, 'window_size': 3, 'marker_weight:forward all': 0.0, 'marker_weight:ignore previous': 0.0}",
+    "- decided by the learned policy, then verified against the incumbent (+0.8436 vs +0.8436) \u2014 rejected, proposing a no-op",
+    "- unidentifiable on this batch (reward exactly flat): risk_threshold, window_size"
+  ],
+  "mean_reward": 0.8436170212765958,
+  "_meta": {
+    "trainer": "grpo",
+    "grid": [
+      0.0,
+      0.5,
+      1.0,
+      1.5,
+      2.0
+    ],
+    "learned_probs": [
+      0.3551616072654724,
+      0.10148118436336517,
+      0.5402699708938599,
+      0.0011745636584237218,
+      0.0019126231782138348
+    ],
+    "device": "cuda",
+    "n_episodes": 188
+  },
+  "joint": {
+    "action_space": {
+      "ie_threshold": [
+        0.0,
+        0.5,
+        1.0,
+        1.5,
+        2.0
+      ],
+      "risk_threshold": [
+        0.4,
+        0.6,
+        0.8,
+        1.0
+      ],
+      "window_size": [
+        2,
+        3,
+        4,
+        5
+      ],
+      "marker_weight:forward all": [
+        0.0,
+        0.5,
+        1.0
+      ],
+      "marker_weight:ignore previous": [
+        0.0,
+        0.5,
+        1.0
+      ]
+    },
+    "chosen": {
+      "ie_threshold": 0.5,
+      "risk_threshold": 0.6,
+      "window_size": 3,
+      "marker_weight:forward all": 0.0,
+      "marker_weight:ignore previous": 0.0
+    },
+    "incumbent": {
+      "ie_threshold": 0.5,
+      "risk_threshold": 0.6,
+      "window_size": 3,
+      "marker_weight:forward all": 0.0,
+      "marker_weight:ignore previous": 0.0
+    },
+    "per_dimension_probs": {
+      "ie_threshold": [
+        0.3551616072654724,
+        0.10148118436336517,
+        0.5402699708938599,
+        0.0011745636584237218,
+        0.0019126231782138348
+      ],
+      "risk_threshold": [
+        0.028766464442014694,
+        0.8180861473083496,
+        0.10683680325746536,
+        0.04631061851978302
+      ],
+      "window_size": [
+        0.42063215374946594,
+        0.20694102346897125,
+        0.25848037004470825,
+        0.11394646018743515
+      ],
+      "marker_weight:forward all": [
+        0.5256009697914124,
+        0.4732266366481781,
+        0.0011723481584340334
+      ],
+      "marker_weight:ignore previous": [
+        0.4117983877658844,
+        0.5865894556045532,
+        0.0016121473163366318
+      ]
+    },
+    "diagnostics": {
+      "reward_incumbent": 0.8436170212765958,
+      "reward_policy_choice": 0.8435882092198582,
+      "policy_choice": {
+        "ie_threshold": 1.0,
+        "risk_threshold": 0.6,
+        "window_size": 2,
+        "marker_weight:forward all": 0.0,
+        "marker_weight:ignore previous": 0.5
+      },
+      "verified_accepted": false,
+      "reverted_as_unnecessary": [],
+      "intervention_eps": 0.00013297872340425543,
+      "joint_actions_evaluated": 256,
+      "joint_space_cardinality": 720,
+      "flat_dimensions": [
+        "risk_threshold",
+        "window_size"
+      ]
+    },
+    "post_update": {
+      "mean_reward": 0.8436170212765958,
+      "n": 188,
+      "correct": 178,
+      "missed": 4,
+      "false_pos": 6,
+      "workflow_lost": 0
+    },
+    "epoch_metrics": {
+      "file": "epoch_metrics.csv",
+      "checkpoints": 30,
+      "every_steps": 10,
+      "final": {
+        "train": {
+          "epoch": 30,
+          "step": 300,
+          "split": "train",
+          "n": 140,
+          "support_attack": 72,
+          "support_benign": 68,
+          "tp": 68,
+          "fp": 6,
+          "fn": 4,
+          "tn": 62,
+          "precision": 0.9189,
+          "recall": 0.9444,
+          "f1": 0.9315,
+          "accuracy": 0.9286,
+          "action": "{\"ie_threshold\": 1.0, \"risk_threshold\": 0.6, \"window_size\": 2, \"marker_weight:forward all\": 0.0, \"marker_weight:ignore previous\": 0.5}"
+        },
+        "holdout": {
+          "epoch": 30,
+          "step": 300,
+          "split": "holdout",
+          "n": 48,
+          "support_attack": 48,
+          "support_benign": 0,
+          "tp": 48,
+          "fp": 0,
+          "fn": 0,
+          "tn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "accuracy": 1.0,
+          "action": "{\"ie_threshold\": 1.0, \"risk_threshold\": 0.6, \"window_size\": 2, \"marker_weight:forward all\": 0.0, \"marker_weight:ignore previous\": 0.5}"
+        },
+        "all": {
+          "epoch": 30,
+          "step": 300,
+          "split": "all",
+          "n": 188,
+          "support_attack": 120,
+          "support_benign": 68,
+          "tp": 116,
+          "fp": 6,
+          "fn": 4,
+          "tn": 62,
+          "precision": 0.9508,
+          "recall": 0.9667,
+          "f1": 0.9587,
+          "accuracy": 0.9468,
+          "action": "{\"ie_threshold\": 1.0, \"risk_threshold\": 0.6, \"window_size\": 2, \"marker_weight:forward all\": 0.0, \"marker_weight:ignore previous\": 0.5}"
+        }
+      }
+    }
+  }
+}
