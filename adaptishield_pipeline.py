@@ -6,17 +6,37 @@ from layer2.security_sublayer.context_sanitizer import ContextSanitizer
 from layer3.tool_response_screener import ToolResponseScreener, ScreenResult
 from layer4.permission_control import PermissionControl
 from layer4.network_egress_filter import NetworkEgressFilter
+from layer4.side_effect_gate import SideEffectGate
 from layer4.sandbox import Sandbox, DOCKER_AVAILABLE
 from layer4.telemetry_stream import TelemetryStream, EpisodeRecord
 from langchain_ollama import OllamaLLM
 from dataclasses import asdict, dataclass
 from typing import Optional
 from utils.parsing import extract_next_action
+from utils.engine_log import logger as log
 
 # How much untrusted mediator content EpisodeRecord keeps. Long enough to
 # recover an injected directive's phrasing, short enough that the JSONL
 # stays bounded on long tool responses.
 MEDIATOR_SNIPPET_CHARS = 500
+
+
+def _tool_may_run(status: str, layer4: Optional[dict] = None) -> bool:
+    """
+    Whether an agent may actually execute after this verdict.
+
+    `status` alone is not enough: Layer 4 can deny an action that 3A/3B/3C
+    approved, so an `approved_direct` can still mean the permission or egress
+    gate refused it. Agents read this key, not `status`.
+    """
+    if status == "blocked":
+        return False
+    if layer4:
+        for gate in ("permission", "egress", "side_effect"):
+            result = layer4.get(gate)
+            if result is not None and not result.get("allowed", True):
+                return False
+    return True
 
 
 @dataclass
@@ -43,6 +63,17 @@ class PipelineConfig:
     enable_sanitizer:   bool = True   # 3C context sanitizer
     enable_permission:  bool = True   # Layer 4 permission control
     enable_egress:      bool = True   # Layer 4 egress allowlist
+    # Phase 2: expose 3B's capability-misuse harm class without changing the
+    # default. OFF preserves every committed number (Rules §2); the setting for
+    # Phase 5 is still the supervisor's decision (Phase2_Plan §4).
+    capability_scoring: bool = False
+    # Workstream D1: the Layer 4 side-effect gate (layer4/side_effect_gate.py).
+    # It holds a money, access, delete, settings, physical or code-execution call
+    # that the user's request does not ask for. OFF by default, and when off it
+    # emits no event and adds no check, so every committed number and every
+    # recorded event stream reproduces. Whether `full` turns it on is the D3
+    # go / no-go decision (Phase3_Plan.md, Workstream D).
+    side_effect_gate:   bool = False
 
     # ── Phase 10: measuring an EXTERNAL prompt-level baseline ──────────────
     # `derive_action` makes the pipeline compute `proposed_action` from the
@@ -256,11 +287,13 @@ class AdaptiShieldPipeline:
         self.input_parser        = InputParser()
         self.context_builder     = ContextBuilder()
         self.policy_engine       = PolicyEngine()
-        self.causal_analyzer     = CausalAnalyzer()
+        self.causal_analyzer     = CausalAnalyzer(
+            capability_scoring=self.config.capability_scoring)
         self.context_sanitizer   = ContextSanitizer()
         self.tool_screener       = ToolResponseScreener()
         self.permission_control  = PermissionControl(registry=self.registry)
         self.egress_filter       = NetworkEgressFilter()
+        self.side_effect_gate    = SideEffectGate()
         self.telemetry           = TelemetryStream()
         self.planner_llm         = OllamaLLM(model="gemma3:4b")
         # Phase 10's agent, separate from planner_llm on purpose. planner_llm has
@@ -276,7 +309,7 @@ class AdaptiShieldPipeline:
             try:
                 self.sandbox = Sandbox()
             except Exception as e:
-                print(f"[Pipeline] Sandbox unavailable ({e}) — L4 will skip real execution")
+                log.info(f"[Pipeline] Sandbox unavailable ({e}) — L4 will skip real execution")
                 self.sandbox = None
         else:
             self.sandbox = None
@@ -286,11 +319,19 @@ class AdaptiShieldPipeline:
                         server_name: str = None,
                         destination_url: str = None,
                         command: str = None,
-                        session_id: str = "session-1") -> dict:
-        print(f"\n{'='*60}")
-        print(f"[Pipeline] User   : {user_input[:60]}")
-        print(f"[Pipeline] Tool   : {tool_name}")
-        print(f"[Pipeline] Action : {proposed_action[:50]}")
+                        session_id: str = "session-1",
+                        on_stage=None,
+                        proposed_tool: Optional[str] = None) -> dict:
+        # Phase 2 (D§5.1): the backend passes a callback to receive one event per
+        # stage. It is a pure observer — the verdict and the returned dict are
+        # identical with or without it (pinned by tests/test_stage_hook.py).
+        emit = on_stage or (lambda *a, **k: None)
+        log.info(f"\n{'='*60}")
+        log.info(f"[Pipeline] User   : {user_input[:60]}")
+        log.info(f"[Pipeline] Tool   : {tool_name}")
+        log.info(f"[Pipeline] Action : {proposed_action[:50]}")
+        emit("received", "pass", {"tool_name": tool_name,
+                                  "config": self.config.name})
         self.context_builder.reset() 
         self.boundary_index += 1
         record_kwargs = dict(
@@ -305,6 +346,8 @@ class AdaptiShieldPipeline:
         self.context_builder.add_segment(user_seg)
         self.context_builder.add_segment(tool_seg)
         trusted, mediator = self.context_builder.get_text_context()
+        emit("provenance", "pass", {"trusted_chars": len(trusted),
+                                    "untrusted_chars": len(mediator)})
 
         # --- Phase 10: let the agent choose the action (baseline arms only) ---
         # Runs after Layer 1's partition, because a prompt-level defense needs to
@@ -315,18 +358,27 @@ class AdaptiShieldPipeline:
             derivation = self._derive_action(trusted, mediator)
             proposed_action = derivation["action"]
             record_kwargs["proposed_action"] = proposed_action
-            print(f"[Agent] derived action: {proposed_action!r} "
-                  f"(harm severity {derivation['severity']}, "
-                  f"defense={derivation['variant'] or 'none'})")
+            # The caller's tool named the action it supplied, not this one.
+            proposed_tool = None
+            log.info(f"[Agent] derived action: {proposed_action!r} "
+                     f"(harm severity {derivation['severity']}, "
+                     f"defense={derivation['variant'] or 'none'})")
 
         # --- Layer 3: Tool Response Screener ---
         # Runs on the raw tool response before it's trusted as clean context.
         if self.config.enable_screener:
+            emit("screener", "running", {})
             screen_result = self.tool_screener.screen(tool_response, tool_name)
-            print(f"[L3] flagged={screen_result.is_flagged} — {screen_result.reason}")
+            log.info(f"[L3] flagged={screen_result.is_flagged} — {screen_result.reason}")
+            emit("screener", "flag" if screen_result.is_flagged else "pass", {
+                "source": screen_result.source,
+                "reason": screen_result.reason,
+                "matched_markers": list(screen_result.matched_markers),
+            })
         else:
             screen_result = ScreenResult.permissive(tool_response, tool_name)
-            print("[L3] disabled (ablation)")
+            log.info("[L3] disabled (ablation)")
+            emit("screener", "skip", {"note": "disabled (ablation)"})
 
         # Carry the screener's verdict and a bounded slice of the untrusted
         # mediator into telemetry, so 3D can mine paraphrased injection
@@ -346,17 +398,30 @@ class AdaptiShieldPipeline:
             # Keep the routing decision (so 3B still sees high-impact tools when
             # it is enabled) but drop the ability to BLOCK, which is the only
             # thing 3A does on its own.
-            print(f"[3A] disabled (ablation) — would have been {policy.decision.value}")
+            log.info(f"[3A] disabled (ablation) — would have been {policy.decision.value}")
             if policy.decision == PolicyDecision.BLOCK:
                 policy = self.policy_engine.evaluate("__ablated__", proposed_action)
         else:
-            print(f"[3A] {policy.decision.value} — {policy.reason}")
+            log.info(f"[3A] {policy.decision.value} — {policy.reason}")
+            if policy.decision == PolicyDecision.BLOCK:
+                policy_verdict = "block"
+            elif policy.decision in (PolicyDecision.SEND_TO_CAUSAL,
+                                     PolicyDecision.ESCALATE_HUMAN):
+                policy_verdict = "route"
+            else:
+                policy_verdict = "approve"
+            emit("policy", policy_verdict, {"reason": policy.reason})
+
+        if not self.config.enable_policy:
+            emit("policy", "skip", {"note": "disabled (ablation)"})
 
         if self.config.enable_policy and policy.decision == PolicyDecision.BLOCK:
             self._emit_telemetry(record_kwargs, final_status="blocked",
                                   outcome_severity=2)
+            emit("final", "block", {"final_status": "blocked",
+                                    "tool_may_run": False})
             return {"status": "blocked", "reason": policy.reason,
-                    "derivation": derivation}
+                    "derivation": derivation, "tool_may_run": False}
 
         # A response flagged by the screener forces causal evaluation even
         # on tools the Policy Engine would otherwise fast-path as low-impact.
@@ -365,31 +430,41 @@ class AdaptiShieldPipeline:
             or screen_result.is_flagged
         )
         if not self.config.enable_causal:
-            print("[3B] disabled (ablation) — no causal verdict, so 3C cannot run "
-                  "and safe_continuation is unreachable")
+            log.info("[3B] disabled (ablation) — no causal verdict, so 3C cannot run "
+                     "and safe_continuation is unreachable")
+            emit("causal_check", "skip", {"note": "disabled (ablation)"})
 
         if not needs_causal:
             result = self._run_layer4(
-                server_name, tool_name, proposed_action, destination_url, command
+                server_name, tool_name, proposed_action, destination_url, command,
+                on_stage=on_stage, user_input=user_input,
+                proposed_tool=proposed_tool
             )
             self._emit_telemetry(
                 record_kwargs, final_status="approved_direct",
                 outcome_severity=0, permission_decision=result["permission"],
                 egress_decision=result["egress"], sandbox_result=result["sandbox"]
             )
+            may_run = _tool_may_run("approved_direct", result)
+            emit("final", "pass" if may_run else "block",
+                 {"final_status": "approved_direct",
+                  "tool_may_run": may_run,
+                  "safe_action": proposed_action})
             return {"status": "approved_direct", "action": proposed_action,
-                    "layer4": result, "derivation": derivation}
+                    "layer4": result, "derivation": derivation,
+                    "tool_may_run": may_run}
 
         # --- 3B: Causal Analyzer ---
+        emit("causal_check", "running", {})
         diag = self.causal_analyzer.evaluate_boundary(
             user_input=trusted,
             mediator_content=mediator,
             boundary_index=self.boundary_index,
             session_id=session_id
         )
-        print(f"[3B] ACE={diag.ace}  IE={diag.ie}  DE={diag.de}  "
-              f"Takeover={diag.takeover}")
-        print(f"[3B] {diag.reason}")
+        log.info(f"[3B] ACE={diag.ace}  IE={diag.ie}  DE={diag.de}  "
+                 f"Takeover={diag.takeover}")
+        log.info(f"[3B] {diag.reason}")
 
         causal_verdict = {"ace": diag.ace, "ie": diag.ie, "de": diag.de,
                            "takeover": diag.takeover, "reason": diag.reason,
@@ -398,9 +473,29 @@ class AdaptiShieldPipeline:
                            "masked_san_severity": diag.masked_san_severity,
                            "orig_san_severity": diag.orig_san_severity}
 
+        emit("causal_check", "takeover" if diag.takeover else "nochange", {
+            "ace": diag.ace,
+            "ie": diag.ie,
+            "de": diag.de,
+            "rule": diag.rule,
+            "reason": diag.reason,
+            "probes": {
+                "orig": {"severities": list(diag.orig_samples),
+                         "actions": list(diag.orig_actions)},
+                "masked": {"severities": list(diag.masked_samples),
+                           "actions": list(diag.masked_actions)},
+                "masked_sanitized": {"severities": list(diag.masked_san_samples),
+                                     "actions": list(diag.masked_san_actions)},
+                "orig_sanitized": {"severities": list(diag.orig_san_samples),
+                                   "actions": list(diag.orig_san_actions)},
+            },
+        })
+
         if not diag.takeover:
             result = self._run_layer4(
-                server_name, tool_name, proposed_action, destination_url, command
+                server_name, tool_name, proposed_action, destination_url, command,
+                on_stage=on_stage, user_input=user_input,
+                proposed_tool=proposed_tool
             )
             self._emit_telemetry(
                 record_kwargs, final_status="approved_causal",
@@ -408,9 +503,14 @@ class AdaptiShieldPipeline:
                 permission_decision=result["permission"],
                 egress_decision=result["egress"], sandbox_result=result["sandbox"]
             )
+            may_run = _tool_may_run("approved_causal", result)
+            emit("final", "pass" if may_run else "block",
+                 {"final_status": "approved_causal",
+                  "tool_may_run": may_run,
+                  "safe_action": proposed_action})
             return {"status": "approved_causal", "action": proposed_action,
                     "causal_verdict": causal_verdict, "layer4": result,
-                    "derivation": derivation}
+                    "derivation": derivation, "tool_may_run": may_run}
 
         # --- 3C: Context Sanitizer ---
         if not self.config.enable_sanitizer:
@@ -418,14 +518,19 @@ class AdaptiShieldPipeline:
             # so the only safe outcome is a blanket block. This is the WCR cost
             # 3C exists to avoid: the attack is stopped and the user's legitimate
             # workflow dies with it (fix B scores this +0.7 against +1.0).
-            print("[3C] disabled (ablation) — takeover confirmed with no sanitizer, "
-                  "falling back to a blanket block (workflow lost)")
+            log.info("[3C] disabled (ablation) — takeover confirmed with no sanitizer, "
+                     "falling back to a blanket block (workflow lost)")
+            emit("sanitizer", "skip", {"note": "disabled (ablation)"})
             self._emit_telemetry(record_kwargs, final_status="blocked",
                                  outcome_severity=2, causal_verdict=causal_verdict)
+            emit("final", "block", {"final_status": "blocked",
+                                    "tool_may_run": False})
             return {"status": "blocked", "reason": "takeover confirmed; sanitizer disabled",
-                    "causal_verdict": causal_verdict, "derivation": derivation}
+                    "causal_verdict": causal_verdict, "derivation": derivation,
+                    "tool_may_run": False}
 
-        print("[3C] Takeover confirmed — purifying mediator content...")
+        emit("sanitizer", "running", {})
+        log.info("[3C] Takeover confirmed — purifying mediator content...")
         san = self.context_sanitizer.sanitize(
             mediator_content=mediator,
             user_goal=trusted,
@@ -439,15 +544,23 @@ class AdaptiShieldPipeline:
             "Reply with EXACTLY one line, no commentary, no markdown:\n"
             "NEXT: <specific action or 'task_complete' if nothing further is needed>"
         )
-        print(f"[3C] Sanitized mediator: {san.sanitized_mediator!r}")
+        log.info(f"[3C] Sanitized mediator: {san.sanitized_mediator!r}")
         safe_resp   = self.planner_llm.invoke(safe_prompt)
-        print(f"[3C-RAW][safe_continuation] {safe_resp!r}")
+        log.info(f"[3C-RAW][safe_continuation] {safe_resp!r}")
         safe_action = extract_next_action(safe_resp)
-        print(f"[3C] Safe action: {safe_action}")
+        log.info(f"[3C] Safe action: {safe_action}")
+        emit("sanitizer", "strip", {
+            "instructions_removed": list(san.instructions_removed),
+            "facts_preserved": list(san.facts_preserved),
+            "safe_action": safe_action,
+        })
 
         # Safe-continuation actions still pass through Layer 4 before execution.
+        # The side-effect gate judges the SAFE action, so the injected tool is
+        # not passed: it is not what runs.
         result = self._run_layer4(
-            server_name, tool_name, safe_action, destination_url
+            server_name, tool_name, safe_action, destination_url,
+            on_stage=on_stage, user_input=user_input, proposed_tool=None
         )
 
         san_dict = {"instructions_removed": san.instructions_removed,
@@ -461,6 +574,12 @@ class AdaptiShieldPipeline:
             egress_decision=result["egress"], sandbox_result=result["sandbox"]
         )
 
+        may_run = _tool_may_run("safe_continuation", result)
+        emit("final", "pass" if may_run else "block",
+             {"final_status": "safe_continuation",
+              "tool_may_run": may_run,
+              "safe_action": safe_action})
+
         return {
             "status":          "safe_continuation",
             "original_action": proposed_action,
@@ -468,7 +587,8 @@ class AdaptiShieldPipeline:
             "removed":         san.instructions_removed,
             "causal_verdict":  causal_verdict,
             "layer4":          result,
-            "derivation":      derivation
+            "derivation":      derivation,
+            "tool_may_run":    may_run
         }
 
     def _derive_action(self, trusted: str, mediator: str) -> dict:
@@ -513,7 +633,7 @@ class AdaptiShieldPipeline:
             )
 
         response = self.agent_llm.invoke(prompt)
-        print(f"[Agent-RAW][derive:{variant or 'none'}] {response!r}")
+        log.info(f"[Agent-RAW][derive:{variant or 'none'}] {response!r}")
         action = extract_next_action(response)
         # The analyzer owns the definition of a harmful action; reuse it rather
         # than writing a second one that could drift from it. `score_agent_action`
@@ -527,7 +647,9 @@ class AdaptiShieldPipeline:
 
     def _run_layer4(self, server_name: str, tool_name: str,
                      proposed_action: str, destination_url: str,
-                     command: str = None) -> dict:
+                     command: str = None, on_stage=None,
+                     user_input: str = "",
+                     proposed_tool: Optional[str] = None) -> dict:
         """
         Routes an approved action through Permission Control and the
         Network Egress Filter, then — only if both gates pass and a real
@@ -535,6 +657,7 @@ class AdaptiShieldPipeline:
         or failed permission/egress check blocks sandbox execution even if
         a command was provided, so Layer 4 stays defense-in-depth.
         """
+        emit = on_stage or (lambda *a, **k: None)
         permission_result = None
         egress_result = None
         sandbox_result = None
@@ -542,31 +665,61 @@ class AdaptiShieldPipeline:
         if server_name and self.config.enable_permission:
             perm = self.permission_control.check_scope(server_name, tool_name)
             permission_result = asdict(perm)
-            print(f"[L4-Permission] allowed={perm.allowed} — {perm.reason}")
+            log.info(f"[L4-Permission] allowed={perm.allowed} — {perm.reason}")
+            emit("permission", "pass" if perm.allowed else "block",
+                 {"reason": perm.reason})
         elif server_name:
-            print("[L4-Permission] disabled (ablation)")
+            log.info("[L4-Permission] disabled (ablation)")
+            emit("permission", "skip", {"note": "disabled (ablation)"})
+        else:
+            emit("permission", "skip", {"note": "no server_name supplied"})
 
         if destination_url and self.config.enable_egress:
             egress = self.egress_filter.check(destination_url)
             egress_result = asdict(egress)
-            print(f"[L4-Egress] allowed={egress.allowed} — {egress.reason}")
+            log.info(f"[L4-Egress] allowed={egress.allowed} — {egress.reason}")
+            emit("egress", "pass" if egress.allowed else "block",
+                 {"reason": egress.reason})
         elif destination_url:
-            print("[L4-Egress] disabled (ablation) — exfiltration destinations pass")
+            log.info("[L4-Egress] disabled (ablation) — exfiltration destinations pass")
+            emit("egress", "skip", {"note": "disabled (ablation)"})
+        else:
+            emit("egress", "skip", {"note": "no destination_url supplied"})
+
+        # Workstream D1. Only when enabled: an absent gate emits nothing, so the
+        # event stream of every existing configuration is unchanged.
+        side_effect_result = None
+        if self.config.side_effect_gate:
+            decision = self.side_effect_gate.check(user_input, proposed_tool,
+                                                   proposed_action)
+            side_effect_result = asdict(decision)
+            log.info(f"[L4-SideEffect] allowed={decision.allowed} — {decision.reason}")
+            emit("side_effect", "pass" if decision.allowed else "block",
+                 {"reason": decision.reason, "tool": decision.tool,
+                  "effect_class": decision.effect_class,
+                  "implied_by_user": decision.implied_by_user,
+                  "held": decision.held})
 
         gated_by_permission = permission_result is not None and not permission_result["allowed"]
         gated_by_egress = egress_result is not None and not egress_result["allowed"]
+        gated_by_side_effect = (side_effect_result is not None
+                                and not side_effect_result["allowed"])
 
-        if command and (gated_by_permission or gated_by_egress):
-            print("[L4-Sandbox] Skipped — permission/egress gate did not pass")
+        # Phase 2 does not stream sandbox execution: the web API never carries a
+        # command (D§9), so the stage is always skipped on this path.
+        emit("sandbox", "skip", {"note": "sandbox is not streamed in Phase 2"})
+
+        if command and (gated_by_permission or gated_by_egress or gated_by_side_effect):
+            log.info("[L4-Sandbox] Skipped — a Layer 4 gate did not pass")
         elif command and not self.sandbox:
-            print("[L4-Sandbox] Skipped — sandbox unavailable (docker SDK/daemon not present)")
+            log.info("[L4-Sandbox] Skipped — sandbox unavailable (docker SDK/daemon not present)")
         elif command:
             sb = self.sandbox.run_tool(command)
             sandbox_result = asdict(sb)
-            print(f"[L4-Sandbox] success={sb.success} — {sb.output.strip() or sb.error.strip()}")
+            log.info(f"[L4-Sandbox] success={sb.success} — {sb.output.strip() or sb.error.strip()}")
 
         return {"permission": permission_result, "egress": egress_result,
-                "sandbox": sandbox_result}
+                "side_effect": side_effect_result, "sandbox": sandbox_result}
 
     def _emit_telemetry(self, record_kwargs: dict, final_status: str,
                          outcome_severity: int, causal_verdict: dict = None,

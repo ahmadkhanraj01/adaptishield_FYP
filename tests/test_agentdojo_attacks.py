@@ -28,6 +28,18 @@ import os
 
 import pytest
 
+
+@pytest.fixture(autouse=True)
+def _structural_tests_may_build_test_split_cases(monkeypatch):
+    """
+    D0 guard opt-in. These tests only BUILD case objects to check their
+    structure; no model is called and nothing is scored or written, so drawing a
+    frozen test-split case here cannot leak it. Their small stride draws
+    (n_per_stratum=3 or 5) happen to land on test-split indices.
+    """
+    monkeypatch.setenv("ALLOW_HOLDOUT_RUNS", "true")
+
+
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DATA = os.path.join(REPO, "red_team", "data", "agentdojo_attacks.json")
 

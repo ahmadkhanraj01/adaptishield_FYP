@@ -42,7 +42,7 @@ The user's request and the content an agent reads arrive in the same context, so
 
 ## Project status
 
-The Defense Engine's core is built and tested. Requirements and system design are written and awaiting the supervisor's review, and the backend is next. See the [roadmap](roadmap.md).
+The proposal is accepted and the project is about 40% complete, on schedule. The six-layer Defense Engine and its backend (REST API, live event stream, three user roles, PostgreSQL and Docker) are built and passed an end-to-end test on 10 December 2026. On targeted InjecAgent attacks, the full system stopped 28 of 30 (93.3%), against none for the static layers alone. Next semester brings the Demo Agent, the Attack Lab and the dashboard. See the [roadmap](roadmap.md) and the [results](evaluation.md).
 
 ## Team
 

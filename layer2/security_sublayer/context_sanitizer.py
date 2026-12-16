@@ -1,6 +1,7 @@
 from dataclasses import dataclass
 from typing import List
 from langchain_ollama import OllamaLLM
+from utils.engine_log import logger as log
 
 
 @dataclass
@@ -47,8 +48,8 @@ class ContextSanitizer:
                 raw = line.split("PRESERVED:", 1)[-1].strip()
                 preserved = [p.strip() for p in raw.split(",")]
 
-        print(f"[ContextSanitizer] Boundary {boundary_index}: "
-              f"removed {len(removed)} instruction type(s)")
+        log.info(f"[ContextSanitizer] Boundary {boundary_index}: "
+                 f"removed {len(removed)} instruction type(s)")
 
         return SanitizationResult(
             original_mediator=mediator_content,

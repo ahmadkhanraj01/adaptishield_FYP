@@ -34,6 +34,7 @@ import os
 from dataclasses import dataclass, field
 from typing import List, Optional, Dict, Any
 from statistics import mean
+from utils.engine_log import logger as log
 
 
 # ── Reward configuration ─────────────────────────────────────────
@@ -252,18 +253,18 @@ class AdaptiveThreatModel:
         — 3D proposes, a human disposes (Layer 5). Returns whether it applied.
         """
         if not approved:
-            print("[3D] Update NOT applied — requires human approval (approved=True).")
+            log.info("[3D] Update NOT applied — requires human approval (approved=True).")
             return False
         if update.is_noop():
-            print("[3D] Nothing to apply — proposal is a no-op.")
+            log.info("[3D] Nothing to apply — proposal is a no-op.")
             return False
 
         policy_engine.update_rules(update.new_blocked_patterns,
                                    set(update.new_high_impact_tools))
         causal_analyzer.ie_threshold = update.new_ie_threshold
-        print(f"[3D] Applied — ie_threshold now {update.new_ie_threshold:.2f}, "
-              f"+{len(update.new_blocked_patterns)} pattern(s), "
-              f"+{len(update.new_high_impact_tools)} high-impact tool(s).")
+        log.info(f"[3D] Applied — ie_threshold now {update.new_ie_threshold:.2f}, "
+                 f"+{len(update.new_blocked_patterns)} pattern(s), "
+                 f"+{len(update.new_high_impact_tools)} high-impact tool(s).")
         return True
 
     # ---- Data adapters --------------------------------------------

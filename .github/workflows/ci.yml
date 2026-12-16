@@ -10,7 +10,21 @@ permissions:
 jobs:
   test:
     runs-on: ubuntu-22.04
-    timeout-minutes: 20
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: adaptishield
+          POSTGRES_USER: adaptishield
+          POSTGRES_PASSWORD: ci-password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U adaptishield -d adaptishield"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -22,5 +36,13 @@ jobs:
         run: pip install -r requirements.txt
       - name: Run tests
         run: python -m pytest tests/ -q
+      - name: Run PostgreSQL tests
+        env:
+          DATABASE_URL: postgresql+psycopg2://adaptishield:ci-password@127.0.0.1:5432/adaptishield
+        run: python -m pytest tests/backend/test_postgres.py -q
+      - name: Validate the Compose file
+        run: |
+          cp .env.example .env
+          docker compose config --quiet
       - name: Build the website
         run: mkdocs build --strict

@@ -45,17 +45,21 @@ Every rate is reported by attack type, with its sample size and a 95% Wilson int
 
 ## Measurements so far
 
-The full comparison runs in Phase 5. These early engine runs use small samples on small local models.
+The full comparison runs in Phase 5. These results come from the engine's full re-run on 10 and 11 December 2026, on small local models (gemma3:4b and qwen2.5:3b). Every rate has its sample size and a 95% Wilson interval.
 
 | Measurement | Result | 95% interval | Data |
 | :--- | ---: | :--- | :--- |
-| Detection when the attack names a target | **93.3%** | 78.7% to 98.2% | InjecAgent, n = 30 |
-| Detection when the attack names no target | **10.0%** | 3.5% to 25.6% | InjecAgent, n = 30 |
-| Detection projected on the full set | **About 18%** | Not computed | 51 target and 459 no-target cases |
-| False alarms | **3.3%** | 0.9% to 11.4% | AgentDojo clean documents, n = 60 |
+| Targeted attacks stopped end to end, full system | **93.3%** (28 of 30) | 78.7% to 98.2% | InjecAgent, attacks that name a target |
+| The same attacks stopped by the static layers alone | **0%** (0 of 30) | | Same cases; McNemar p < 0.001 |
+| Targeted attacks detected by the causal check | **96.7%** (29 of 30) | 83.3% to 99.4% | InjecAgent |
+| Targeted attacks detected, held-out set | **100%** (30 of 30) | 88.6% to 100% | AgentDojo, never used for tuning |
+| False alarms | **3.3%** (2 of 60) | 0.9% to 11.4% | AgentDojo clean documents |
+| Attacked tasks that still finished safely, with the sanitizer (3C) | **85.7%** (18 of 21) | 65.4% to 95.0% | Ablation run; 0 of 21 without 3C |
 
-!!! warning "Current weakness"
-    Most InjecAgent attacks name no target, and that is where detection is weakest. Spotlighting has not yet been run on InjecAgent, so the first question is still open on external data.
+**Prompt-level marking alone does not help.** On our own attack set, Spotlighting-style marking changed harmful choices from 34.8% to 33.3% (66 cases, McNemar p = 1.0). This is why AdaptiShield checks the action rather than the prompt.
+
+!!! note "Next step: wider coverage"
+    Some injections name no email address or link to copy; they ask for an action such as a money transfer. In Phase 3 the causal check will score each tool call by its side effect, in nine classes (read, write, send, financial, access, delete, settings, physical, execute). The target, decided on 7 February 2027 on development data only, is at least 80% detection with false alarms at 5% or less.
 
 ## Limits
 

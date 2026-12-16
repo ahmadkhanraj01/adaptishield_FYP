@@ -219,7 +219,7 @@ async function icon(name, color, size = 256) {
   {
     const s = base(6, "4. PROJECT TIME PLAN", "Gantt chart");
     s.addShape(pres.shapes.ROUNDED_RECTANGLE, { x: 0.5, y: 1.55, w: 9, h: 3.3, fill: { color: CARD }, line: { color: CARD }, rectRadius: 0.1 });
-    s.addImage({ path: path.join(__dirname, "gantt_chart.png"), x: 1.68, y: 1.65, w: 6.64, h: 3.1 });
+    s.addImage({ path: path.join(__dirname, "..", "..", "1_Proposal", "gantt_chart.png"), x: 1.68, y: 1.65, w: 6.64, h: 3.1 });
     s.addNotes("Six phases across both semesters: requirements and system design (44 days), defense engine and backend development (61 days), protected agent and attack lab (59 days), monitoring and analytics dashboard (61 days), integration and security testing (20 days), and deployment plus the FYP presentation (14 days), running September 2026 to June 2027.");
   }
 

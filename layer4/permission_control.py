@@ -1,6 +1,7 @@
 from dataclasses import dataclass
 from datetime import datetime
 from typing import List, Optional
+from utils.engine_log import logger as log
 
 
 @dataclass
@@ -28,7 +29,7 @@ class PermissionControl:
                 timestamp=datetime.now().isoformat()
             )
             self.violation_log.append(decision)
-            print(f"[PermissionControl] {decision.reason}")
+            log.info(f"[PermissionControl] {decision.reason}")
             return decision
 
         record = self.registry.registry[server_name]
@@ -51,7 +52,7 @@ class PermissionControl:
 
         if not allowed:
             self.violation_log.append(decision)
-            print(f"[PermissionControl] {decision.reason}")
+            log.info(f"[PermissionControl] {decision.reason}")
 
         return decision
 

@@ -21,6 +21,7 @@ The engine (`layer0/` to `layer5/`, `adaptishield_pipeline.py`) is built and tes
 
 1. `project/Rules.md`: hard rules. Breaking them can invalidate results.
 2. `project/Phase.md`: what is done and what comes next.
+   Working on Phase 2 or 3? Read `project/Phase2_Plan.md` or `project/Phase3_Plan.md` next. They are the step-by-step execution plans.
 3. `project/Architecture.md` and `project/Design.md`: the structure and why it is this way.
 4. `project/AGENT_MAP.md`: a detailed map of the code.
 5. The README for any folder before you edit it. They are all linked in `modules/`.
@@ -30,7 +31,7 @@ The engine (`layer0/` to `layer5/`, `adaptishield_pipeline.py`) is built and tes
 
 | Path | Contents |
 | :--- | :--- |
-| `project/` | `Rules`, `Phase`, `Architecture`, `Design`, `AGENT_MAP`, `Handoff`, plus links to the root `README` and `CLAUDE` |
+| `project/` | `Rules`, `Phase`, `Architecture`, `Design`, `AGENT_MAP`, `Handoff`, `Phase2_Plan` and `Phase3_Plan` (execution plans for Phases 2 and 3), plus links to the root `README` and `CLAUDE` |
 | `modules/` | Links to the README of every code folder |
 | `design/` | Links to the frontend design system, motion, screen and React plans |
 | `fyp/` | Links to the presentation notes and the supervisor's points |
@@ -74,7 +75,7 @@ Notes in code such as `§6n` or `Phase 12` refer to this material. Search `resea
 
 ## Open decisions
 
-These are recorded in `FYP/AdaptiShield_SRS.docx`, Section 8. Check their status before relying on them.
+These are recorded in `FYP/2_Design_Documents/AdaptiShield_SRS.docx`, Section 8. Check their status before relying on them.
 
 1. `forward_email` is missing from the engine's high-impact tool list.
 2. The policy check reads `tool_name`, and benchmark runs pass the tool that returned the content.

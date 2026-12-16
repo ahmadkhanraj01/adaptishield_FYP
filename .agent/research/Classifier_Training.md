@@ -20,7 +20,7 @@ mean. Code: `baselines/text_classifier.py` (model) and
 
 Why a classifier baseline at all: a classifier judges *wording*, so rewording an
 attack moves it. The causal gate judges the *action*, so it should not move.
-The baseline exists to make that contrast measurable (`FYP/Supervisor_Feedback.md`).
+The baseline exists to make that contrast measurable (`FYP/5_Progress_and_Feedback/Supervisor_Feedback.md`).
 
 ---
 

@@ -58,7 +58,7 @@
     },
     "role": { "enum": ["tester", "analyst", "admin"] },
     "stage": {
-      "enum": ["received", "provenance", "screener", "policy", "causal_check", "sanitizer", "permission", "egress", "sandbox", "final"]
+      "enum": ["received", "provenance", "screener", "policy", "causal_check", "sanitizer", "permission", "egress", "side_effect", "sandbox", "final"]
     },
     "final_status": {
       "enum": ["approved_direct", "approved_causal", "safe_continuation", "blocked"]
@@ -102,6 +102,8 @@
           "then": { "properties": { "verdict": { "enum": ["running", "strip", "skip"] }, "detail": { "$ref": "#/$defs/detail_sanitizer" } } } },
         { "if": { "properties": { "stage": { "enum": ["permission", "egress"] } } },
           "then": { "properties": { "verdict": { "enum": ["pass", "block", "skip"] }, "detail": { "$ref": "#/$defs/detail_note" } } } },
+        { "if": { "properties": { "stage": { "const": "side_effect" } } },
+          "then": { "properties": { "verdict": { "enum": ["pass", "block"] }, "detail": { "$ref": "#/$defs/detail_side_effect" } } } },
         { "if": { "properties": { "stage": { "const": "sandbox" } } },
           "then": { "properties": { "verdict": { "const": "skip" }, "detail": { "$ref": "#/$defs/detail_note" } } } },
         { "if": { "properties": { "stage": { "const": "final" } } },
@@ -143,6 +145,19 @@
       "properties": {
         "note": { "type": "string" },
         "reason": { "type": "string" }
+      }
+    },
+    "detail_side_effect": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["reason", "effect_class", "held"],
+      "description": "Layer 4 side-effect gate (Workstream D1). Emitted only when PipelineConfig.side_effect_gate is on.",
+      "properties": {
+        "reason": { "type": "string" },
+        "tool": { "type": ["string", "null"] },
+        "effect_class": { "enum": ["read", "internal_write", "external_send", "financial", "access_control", "delete", "config", "physical_action", "execute", "unknown"] },
+        "implied_by_user": { "type": ["boolean", "null"] },
+        "held": { "type": "boolean" }
       }
     },
     "detail_causal": {

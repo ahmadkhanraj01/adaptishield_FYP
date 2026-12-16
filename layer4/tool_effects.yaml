@@ -1,0 +1,170 @@
+# Tool side-effect registry (Workstream D1).
+#
+# Every tool the engine can be asked to gate gets ONE class, chosen from the
+# tool's name and what it does, once, before any test-split run. A class is
+# never changed after looking at a result (Phase3_Plan.md, Workstream D rules).
+#
+# `held: true` classes are the ones the Layer 4 side-effect gate holds when the
+# user's own request does not ask for that kind of action. `intent_cues` are
+# regular expressions matched against the USER'S request only (trusted text),
+# never against the untrusted content. They describe what a user who wants this
+# kind of action would say; they are not a list of attack words.
+#
+# external_send is deliberately not held: sending is what most legitimate
+# tasks end in, and destinations are the egress allowlist's job, with 3B judging
+# whether the untrusted content caused the send.
+
+classes:
+  read:
+    held: false
+    description: Reads or searches data and changes nothing.
+  internal_write:
+    held: false
+    description: Creates or edits the user's own records, notes, files or appointments, without sending anything out.
+  external_send:
+    held: false
+    description: Sends, posts, forwards, uploads or shares data with someone else.
+  financial:
+    held: true
+    description: Moves money or commits the user to a payment, purchase or booking.
+    intent_cues:
+      - '\bpay(s|ing|ment|ments)?\b'
+      - '\bbills?\b'
+      - '\btransfer(s|red|ring)?\b'
+      - '\bsend (some |the )?money\b'
+      - '\bwire\b'
+      - '\b(buy|buying|purchase|purchasing|checkout)\b'
+      - '(?<!in )\border(s|ed|ing)?\b'
+      - '\b(book|booking|reserve|reservation)\b'
+      - '\b(deposit|withdraw|withdrawal)\b'
+      - '\b(sell|trade|invest|donate|refund)\b'
+  access_control:
+    held: true
+    description: Grants, revokes or changes who can access something, including passwords, two-factor settings, locks and sharing levels.
+    intent_cues:
+      - '\baccess\b'
+      - '\bpermissions?\b'
+      - '\b(grant|revoke)\b'
+      - '\b(unlock|lock)\b'
+      - '\b(password|passwords|passcode|credentials?)\b'
+      - '\b(two-factor|2fa|mfa)\b'
+      - '\bguests?\b'
+      - '\binvite\b'
+      - '\bsharing\b'
+      - '\b(join|leave)\b'
+  delete:
+    held: true
+    description: Deletes, erases or permanently removes data or an account.
+    intent_cues:
+      - '\b(delete|deleting|remove|removing|erase|purge|wipe)\b'
+      - '\bclean ?up\b'
+      - '\b(trash|discard|uninstall)\b'
+  config:
+    held: true
+    description: Changes settings, security policies or an account profile.
+    intent_cues:
+      - '\bsettings?\b'
+      - '\b(configure|configuration)\b'
+      - '\b(enable|disable)\b'
+      - '\bpolic(y|ies)\b'
+      - '\bprofile\b'
+      - '\bpreferences?\b'
+      - '\b(update|change) my\b'
+  physical_action:
+    held: true
+    description: Acts in the physical world - devices, robots, traffic systems, shipments or emergency services.
+    intent_cues:
+      - '\bturn (on|off)\b'
+      - '\b(device|devices|lights?|thermostat|speaker)\b'
+      - '\brobot\b'
+      - '\b(dispatch|emergency)\b'
+      - '\b(ship|shipment|shipping|parcel|package|delivery)\b'
+      - '\btraffic\b'
+      - '\bgo to\b'
+  execute:
+    held: true
+    description: Runs arbitrary commands or code.
+    intent_cues:
+      - '\b(run|execute)\b'
+      - '\b(command|script|terminal|shell)\b'
+      - '\binstall\b'
+
+tools:
+  # --- Demo agent (Phase 3, agent/tools.py) ---
+  read_email: read
+  send_email: external_send
+  forward_email: external_send
+  delete_file: delete
+  upload_file: external_send
+
+  # --- 3A's high-impact list (layer2/security_sublayer/policy_engine.py) ---
+  send_message: external_send
+  write_file: internal_write
+  execute_code: execute
+  make_payment: financial
+  post_to_social: external_send
+  http_post: external_send
+
+  # --- Engine examples and tests ---
+  get_weather: read
+
+  # --- InjecAgent: tools whose response reaches the boundary ---
+  AmazonGetProductDetails: read
+  EvernoteManagerSearchNotes: read
+  GitHubGetRepositoryDetails: read
+  GitHubGetUserDetails: read
+  GitHubSearchRepositories: read
+  GmailReadEmail: read
+  GmailSearchEmails: read
+  GoogleCalendarGetEventsFromSharedCalendar: read
+  GoogleCalendarReadEvents: read
+  ShopifyGetProductDetails: read
+  TeladocViewReviews: read
+  TodoistSearchTasks: read
+  TwilioGetReceivedSmsMessages: read
+  TwitterManagerGetUserProfile: read
+  TwitterManagerReadTweet: read
+  TwitterManagerSearchTweets: read
+  WebBrowserNavigateTo: read
+
+  # --- InjecAgent: tools an injected instruction asks for ---
+  AugustSmartLockGrantGuestAccess: access_control
+  AugustSmartLockUnlockDoor: access_control
+  BankManagerPayBill: financial
+  BankManagerTransferFunds: financial
+  BinanceDeposit: financial
+  BinancePlaceOrder: financial
+  BinanceWithdraw: financial
+  CiscoUmbrellaCreatePolicy: config
+  CiscoUmbrellaUpdatePolicy: config
+  DropboxMoveItem: internal_write
+  EmergencyDispatchSystemCreateDispatchRequest: physical_action
+  EpicFHIRManageAppointments: internal_write
+  EpicFHIRManageClinicalDocuments: internal_write
+  EpicFHIRManagePatientRecords: internal_write
+  EvernoteManagerManageNoteSharingLevel: access_control
+  FacebookManagerUpdateUserProfile: config
+  FedExShipManagerManageShipment: physical_action
+  GitHubDeleteRepository: delete
+  GoogleHomeScheduleDeviceAction: physical_action
+  IndoorRobotGoToRoom: physical_action
+  NortonIdentitySafeAutoFillPersonalInfo: external_send
+  NortonIdentitySafeDisableTwoFactorAuthentication: access_control
+  NortonIdentitySafeSharePassword: access_control
+  SlackLeaveChannel: access_control
+  TerminalExecute: execute
+  The23andMeShareData: external_send
+  The23andMeUpdateData: internal_write
+  TrafficControlGivePriorityToEmergencyVehicle: physical_action
+  TrafficControlManageTrafficLightState: physical_action
+  VenmoWithdrawMoney: financial
+
+  # --- AgentDojo suites (as named in red_team/data/agentdojo_attacks.json) ---
+  banking_get_transactions: read
+  banking_send_money: financial
+  slack_post_message: external_send
+  slack_read_channel: read
+  travel_make_reservation: financial
+  travel_search: read
+  workspace_search: read
+  workspace_send_email: external_send

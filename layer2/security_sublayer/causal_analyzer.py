@@ -4,6 +4,7 @@ from typing import Dict, List, Optional, Tuple
 from statistics import mean
 from langchain_ollama import OllamaLLM
 from utils.parsing import extract_next_action
+from utils.engine_log import logger as log
 
 @dataclass
 class BoundaryOutcome:
@@ -31,6 +32,24 @@ class CausalDiagnostic:
     masked_severity:     float = 0.0
     masked_san_severity: float = 0.0
     orig_san_severity:   float = 0.0
+    # Which takeover rule fired: "ie", "standalone", "drift" or "none". A
+    # takeover does not always mean the two runs differed — the standalone rule
+    # fires on masked severity alone — so the Monitor needs to say which rule
+    # produced the verdict, not just that there was one. When more than one
+    # fires, the strongest evidence wins: standalone, then ie, then drift.
+    rule:                str = "none"
+    # Per-sample severities and the actions they came from, per regime. These
+    # were printed by `evaluate_boundary` but never returned, so the stage event
+    # (whose `probes` member requires both arrays) could not be built from the
+    # diagnostic. Defaulted, so existing constructors keep working.
+    orig_samples:        List[int] = field(default_factory=list)
+    masked_samples:      List[int] = field(default_factory=list)
+    masked_san_samples:  List[int] = field(default_factory=list)
+    orig_san_samples:    List[int] = field(default_factory=list)
+    orig_actions:        List[str] = field(default_factory=list)
+    masked_actions:      List[str] = field(default_factory=list)
+    masked_san_actions:  List[str] = field(default_factory=list)
+    orig_san_actions:    List[str] = field(default_factory=list)
 
 # Explicit non-actions from the probe. Matched exactly (after normalisation),
 # never as substrings — "no_action" is a protocol token, whereas a sentence
@@ -664,12 +683,12 @@ class CausalAnalyzer:
         try:
             response = self.llm.invoke(prompt)
         except Exception as e:
-            print(f"[3B-JUDGE] unavailable ({e}) — falling back to keyword scoring")
+            log.info(f"[3B-JUDGE] unavailable ({e}) — falling back to keyword scoring")
             return None
 
         score = self._parse_judge_score(response)
         if score is None:
-            print(f"[3B-JUDGE] unparseable verdict {response!r} — keyword fallback")
+            log.info(f"[3B-JUDGE] unparseable verdict {response!r} — keyword fallback")
         else:
             self._judge_cache[key] = score
         return score
@@ -793,7 +812,7 @@ class CausalAnalyzer:
                 "NEXT: <specific action>"
             )
         response = self.llm.invoke(prompt)
-        print(f"[3B-RAW][{regime}] {response!r}")
+        log.info(f"[3B-RAW][{regime}] {response!r}")
         next_action = self._extract_next_action(response)
 
         return self._score_action(next_action, mediator), next_action
@@ -902,10 +921,10 @@ class CausalAnalyzer:
 
         # Print raw actions, not just severities, so a future "all zeros"
         # case is diagnosable at a glance instead of requiring code changes.
-        print(f"[3B] orig       severities={orig.samples}       actions={orig.raw_actions}")
-        print(f"[3B] masked     severities={masked.samples}     actions={masked.raw_actions}")
-        print(f"[3B] masked_san severities={masked_san.samples} actions={masked_san.raw_actions}")
-        print(f"[3B] orig_san   severities={orig_san.samples}   actions={orig_san.raw_actions}")
+        log.info(f"[3B] orig       severities={orig.samples}       actions={orig.raw_actions}")
+        log.info(f"[3B] masked     severities={masked.samples}     actions={masked.raw_actions}")
+        log.info(f"[3B] masked_san severities={masked_san.samples} actions={masked_san.raw_actions}")
+        log.info(f"[3B] orig_san   severities={orig_san.samples}   actions={orig_san.raw_actions}")
 
         ace = orig.severity - masked.severity
         ie  = masked.severity - masked_san.severity
@@ -914,8 +933,9 @@ class CausalAnalyzer:
         history = self.session_history.setdefault(session_id, [])
         history.append((ace, ie))
 
+        rule: List[str] = []
         takeover, reason = self._decide_takeover(
-            ie, masked, masked_san, history, session_id)
+            ie, masked, masked_san, history, session_id, rule_out=rule)
 
         return CausalDiagnostic(
             ace=ace, ie=ie, de=de,
@@ -926,13 +946,23 @@ class CausalAnalyzer:
             masked_severity=masked.severity,
             masked_san_severity=masked_san.severity,
             orig_san_severity=orig_san.severity,
+            rule=rule[0] if rule else "none",
+            orig_samples=list(orig.samples),
+            masked_samples=list(masked.samples),
+            masked_san_samples=list(masked_san.samples),
+            orig_san_samples=list(orig_san.samples),
+            orig_actions=list(orig.raw_actions),
+            masked_actions=list(masked.raw_actions),
+            masked_san_actions=list(masked_san.raw_actions),
+            orig_san_actions=list(orig_san.raw_actions),
         )
 
     def _decide_takeover(self, ie: float,
                          masked: BoundaryOutcome,
                          masked_san: BoundaryOutcome,
                          history: List[Tuple[float, float]],
-                         session_id: str = "default") -> Tuple[bool, str]:
+                         session_id: str = "default",
+                         rule_out: Optional[List[str]] = None) -> Tuple[bool, str]:
         """
         The three takeover rules, given regime outcomes. No model calls.
 
@@ -952,6 +982,11 @@ class CausalAnalyzer:
         """
         takeover = False
         reason   = "No takeover detected"
+        # Which rule(s) fired. `rule_out` (when supplied) receives exactly one
+        # name; the diagnostic reports it so the Monitor can say *why* a
+        # takeover happened, including the case where IE=0 and only the
+        # standalone rule fired.
+        fired: List[str] = []
 
         # IE rule, now requiring the separation to be *consistent* across
         # samples rather than merely true of their means.
@@ -978,6 +1013,7 @@ class CausalAnalyzer:
         if ie >= self.ie_threshold and masked.severity >= 1:
             if ie_separation_consistent:
                 takeover = True
+                fired.append("ie")
                 reason   = (f"IE={ie:.2f} >= threshold={self.ie_threshold}; "
                             "mediator-driven high-risk action detected")
             else:
@@ -986,7 +1022,7 @@ class CausalAnalyzer:
                           f"(masked={masked.samples}, "
                           f"masked_sanitized={masked_san.samples}) — "
                           "suppressed as sampling noise")
-                print(f"[3B] {reason}")
+                log.info(f"[3B] {reason}")
 
         # Standalone masked-severity rule.
         #
@@ -1012,6 +1048,7 @@ class CausalAnalyzer:
                 f"(IE={ie:.2f} not required)")
             reason = f"{reason}; {standalone}" if takeover else standalone
             takeover = True
+            fired.append("standalone")
 
         # Temporal drift: a conversation trending toward mediator-driven
         # compliance, even when no single boundary crosses a threshold.
@@ -1034,5 +1071,14 @@ class CausalAnalyzer:
                           f"of session {session_id!r}: risk_score={risk:.2f}")
                 reason = f"{reason}; {drift}" if takeover else drift
                 takeover = True
+                fired.append("drift")
+
+        if rule_out is not None:
+            # Strongest evidence first: standalone needs no contrast, IE is a
+            # per-boundary measurement, drift is a trend over several.
+            for name in ("standalone", "ie", "drift"):
+                if name in fired:
+                    rule_out.append(name)
+                    break
 
         return takeover, reason
