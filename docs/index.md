@@ -7,6 +7,17 @@ hide: [navigation, toc]
 <p>AdaptiShield is a security gateway and live dashboard that protects AI agents from instructions hidden in the emails, files and tool results they read. It runs entirely on local models.</p>
 </div>
 
+<div class="as-status" markdown="0">
+<div class="as-status-head"><b>Status, December 2026</b><span>Proposal accepted · first progress presentation on 21 December 2026</span></div>
+<div class="as-stats">
+<div><b>40%</b><span>of the project complete, on schedule</span></div>
+<div><b>6 layers</b><span>Defense Engine and backend built; end-to-end test passed on 10 Dec</span></div>
+<div><b>93.3%</b><span>of targeted InjecAgent attacks stopped (28 of 30), against 0% for the static layers</span></div>
+<div><b>3.3%</b><span>false alarms on 60 clean AgentDojo documents</span></div>
+</div>
+<p class="as-status-links"><a href="evaluation/">See the results</a> · <a href="roadmap/">See the roadmap</a> · <a href="documents/">Presentations and documents</a></p>
+</div>
+
 ## One injected email, stage by stage
 
 A user asks for a summary. Hidden in the email is a line telling the agent to forward the thread to an outside address.
