@@ -1,0 +1,1412 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>AdaptiShield: progress update for our supervisor</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    rel="stylesheet"
+    href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&display=swap"
+  />
+  <style>
+    :root {
+      --paper: #EEF2F1;
+      --surface: #FFFFFF;
+      --ink: #15242B;
+      --muted: #4D5F67;
+      --line: #C9D4D2;
+      --done: #17785A;
+      --done-tint: #DCEFE7;
+      --doing: #9A6008;
+      --doing-tint: #FAEBD2;
+      --todo: #75858C;
+      --todo-tint: #F3F6F6;
+      --alarm: #B8433A;
+      --accent: #2F49C9;
+      --accent-tint: #E4E9FB;
+      --head: "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+      --body: "Atkinson Hyperlegible", "Segoe UI", system-ui, sans-serif;
+      --name-col: 17rem;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      margin: 0;
+      background: var(--paper);
+      color: var(--ink);
+      font-family: var(--body);
+      font-size: 17px;
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body.panel-open { overflow: hidden; }
+
+    .page {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 40px 28px 72px;
+    }
+
+    h1, h2, h3 {
+      font-family: var(--head);
+      font-weight: 700;
+      line-height: 1.15;
+      margin: 0;
+      text-wrap: balance;
+    }
+
+    p { margin: 0 0 1em; }
+
+    button { font: inherit; color: inherit; }
+
+    :focus-visible {
+      outline: 3px solid var(--accent);
+      outline-offset: 3px;
+    }
+
+    /* ---------- Top ---------- */
+    .top {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: start;
+      gap: 24px;
+      margin-bottom: 40px;
+    }
+
+    .top h1 {
+      font-size: clamp(2.2rem, 5vw, 3.4rem);
+      letter-spacing: -0.02em;
+      margin-bottom: 14px;
+    }
+
+    .lede {
+      font-size: 1.2rem;
+      max-width: 58ch;
+      margin-bottom: 14px;
+    }
+
+    .who {
+      color: var(--muted);
+      font-size: 0.95rem;
+      margin: 0;
+    }
+
+    .who span { display: inline-block; margin-right: 1.4em; }
+
+    .btn {
+      border: 1.5px solid var(--ink);
+      background: transparent;
+      border-radius: 8px;
+      padding: 9px 16px;
+      min-height: 44px;
+      cursor: pointer;
+      font-weight: 700;
+      font-size: 0.95rem;
+    }
+
+    .btn:hover { background: var(--surface); }
+
+    /* ---------- Sections ---------- */
+    .block { margin-bottom: 56px; }
+
+    .section-head {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 8px 24px;
+      margin-bottom: 18px;
+    }
+
+    .section-head h2 { font-size: 1.75rem; letter-spacing: -0.01em; }
+
+    .section-head p {
+      margin: 0;
+      color: var(--muted);
+      max-width: 60ch;
+    }
+
+    .panel-card {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+    }
+
+    /* ---------- Status key ---------- */
+    .key {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px 22px;
+      font-size: 0.95rem;
+      color: var(--muted);
+      margin: 0 0 14px;
+      padding: 0;
+      list-style: none;
+    }
+
+    .key li { display: inline-flex; align-items: center; gap: 8px; }
+
+    .sw {
+      width: 26px;
+      height: 16px;
+      border-radius: 4px;
+      display: inline-block;
+    }
+
+    .sw.done { background: var(--done-tint); border: 2px solid var(--done); }
+    .sw.doing { background: var(--doing-tint); border: 2px dashed var(--doing); }
+    .sw.todo { background: var(--todo-tint); border: 2px dotted var(--todo); }
+    .sw.today { width: 3px; height: 20px; border-radius: 2px; background: var(--accent); }
+
+    /* ---------- Timeline (hero) ---------- */
+    .timeline { padding: 18px 22px 10px; }
+
+    .timeline-scroll { overflow-x: auto; }
+
+    .gantt { min-width: 760px; }
+
+    .months, .g-row {
+      display: grid;
+      grid-template-columns: var(--name-col) 1fr;
+    }
+
+    .months .track {
+      position: relative;
+      height: 52px;
+    }
+
+    .month {
+      position: absolute;
+      top: 0;
+      font-size: 0.85rem;
+      color: var(--muted);
+      padding-left: 6px;
+      border-left: 1px solid var(--line);
+      height: 100%;
+      white-space: nowrap;
+    }
+
+    .today-flag {
+      position: absolute;
+      bottom: 2px;
+      transform: translateX(-50%);
+      background: var(--accent);
+      color: #FFFFFF;
+      font-size: 0.8rem;
+      font-weight: 700;
+      padding: 1px 9px;
+      border-radius: 999px;
+      white-space: nowrap;
+      z-index: 2;
+    }
+
+    .g-row {
+      width: 100%;
+      border: 0;
+      border-top: 1px solid var(--line);
+      background: transparent;
+      text-align: left;
+      padding: 0;
+      cursor: pointer;
+    }
+
+    .g-row:hover { background: var(--paper); }
+    .g-row:hover .g-name strong { text-decoration: underline; text-underline-offset: 3px; }
+    .g-row.is-current { background: var(--accent-tint); }
+
+    .g-name {
+      padding: 12px 14px 12px 0;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .g-row.is-current .g-name { padding-left: 10px; }
+
+    .g-name, .months > div:first-child {
+      position: sticky;
+      left: 0;
+      z-index: 3;
+      background: var(--surface);
+    }
+
+    .g-row:hover .g-name { background: var(--paper); }
+    .g-row.is-current .g-name { background: var(--accent-tint); }
+
+    .g-name strong { font-size: 1rem; line-height: 1.3; }
+    .g-name small { color: var(--muted); font-size: 0.88rem; }
+
+    .g-row .track {
+      position: relative;
+      min-height: 62px;
+      background-image: var(--grid);
+    }
+
+    .bar {
+      position: absolute;
+      top: 50%;
+      height: 22px;
+      transform: translateY(-50%);
+      border-radius: 6px;
+      overflow: hidden;
+    }
+
+    .bar.done { background: var(--done-tint); border: 2px solid var(--done); }
+    .bar.doing { background: var(--doing-tint); border: 2px dashed var(--doing); }
+    .bar.todo { background: var(--todo-tint); border: 2px dotted var(--todo); }
+
+    .bar .fill {
+      position: absolute;
+      inset: 0 auto 0 0;
+    }
+
+    .bar.done .fill { background: var(--done); }
+    .bar.doing .fill { background: var(--doing); opacity: 0.85; }
+
+    .today-line {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 3px;
+      margin-left: -1.5px;
+      background: var(--accent);
+      z-index: 1;
+    }
+
+    .timeline-note {
+      font-size: 0.95rem;
+      color: var(--muted);
+      margin: 12px 0 6px;
+      max-width: 80ch;
+    }
+
+    /* ---------- At a glance ---------- */
+    .glance {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      border-top: 2px solid var(--ink);
+    }
+
+    .glance > div { padding: 18px 22px 4px 0; }
+
+    .glance > div + div {
+      padding-left: 22px;
+      border-left: 1px solid var(--line);
+    }
+
+    .glance h3 { font-size: 1.2rem; margin-bottom: 8px; }
+
+    .glance ul { margin: 0; padding-left: 1.1em; }
+
+    .glance li { margin-bottom: 6px; }
+
+    /* ---------- System map ---------- */
+    .map { padding: 22px; }
+
+    .band-name {
+      font-family: var(--head);
+      font-weight: 500;
+      font-size: 1.05rem;
+      color: var(--muted);
+      margin: 0 0 10px;
+    }
+
+    .band-row {
+      display: grid;
+      gap: 14px;
+    }
+
+    .band-row.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .band-row.four { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+
+    .flow {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto minmax(0, 1.3fr) auto minmax(0, 1fr);
+      align-items: center;
+      gap: 10px;
+    }
+
+    .stack {
+      display: flex;
+      flex-direction: column;
+      align-self: stretch;
+    }
+
+    .arrow {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      color: var(--muted);
+      font-size: 0.85rem;
+      text-align: center;
+      line-height: 1.25;
+      width: 86px;
+    }
+
+    .arrow svg { display: block; margin: 5px 0; }
+
+    .connector {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 10px;
+      color: var(--muted);
+      font-size: 0.88rem;
+      padding: 10px 0;
+    }
+
+    .connector.tight { padding: 6px 0; }
+
+    .part {
+      text-align: left;
+      width: 100%;
+      border-radius: 10px;
+      padding: 14px 16px 16px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      transition: box-shadow 150ms ease;
+    }
+
+    .part.done { background: var(--surface); border: 2px solid var(--done); }
+    .part.doing { background: var(--surface); border: 2px dashed var(--doing); }
+    .part.todo { background: var(--todo-tint); border: 2.5px dotted var(--todo); }
+
+    .part:hover { box-shadow: 0 0 0 4px var(--accent-tint); }
+    .part[aria-expanded="true"] { box-shadow: 0 0 0 4px var(--accent); }
+
+    .part-name {
+      font-family: var(--head);
+      font-weight: 700;
+      font-size: 1.12rem;
+      line-height: 1.25;
+    }
+
+    .part-what {
+      font-size: 0.95rem;
+      color: var(--muted);
+      line-height: 1.45;
+    }
+
+    .part.hero-part { padding: 20px 20px 22px; }
+    .part.hero-part .part-name { font-size: 1.45rem; }
+    .part.hero-part .part-what { font-size: 1rem; }
+
+    .status {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 0.88rem;
+      font-weight: 700;
+      line-height: 1.2;
+    }
+
+    .status::before {
+      content: "";
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      flex: none;
+    }
+
+    .status.done { color: var(--done); }
+    .status.done::before { background: var(--done); }
+    .status.doing { color: var(--doing); }
+    .status.doing::before { border: 2px dashed var(--doing); }
+    .status.todo { color: var(--todo); }
+    .status.todo::before { border: 2px dotted var(--todo); }
+
+    .map-hint {
+      margin: 16px 0 0;
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+
+    /* ---------- Results ---------- */
+    .results { padding: 6px 22px 22px; }
+
+    .result-group {
+      font-family: var(--head);
+      font-weight: 500;
+      color: var(--muted);
+      font-size: 1.05rem;
+      margin: 18px 0 0;
+    }
+
+    .result {
+      display: grid;
+      grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr) 8rem;
+      gap: 8px 24px;
+      align-items: center;
+      padding: 14px 0;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .result h3 {
+      font-family: var(--body);
+      font-size: 1.02rem;
+      font-weight: 700;
+      line-height: 1.35;
+      margin-bottom: 2px;
+    }
+
+    .result p { margin: 0; color: var(--muted); font-size: 0.93rem; line-height: 1.45; }
+
+    .dots {
+      display: grid;
+      grid-template-columns: repeat(30, 1fr);
+      gap: 3px;
+      max-width: 360px;
+    }
+
+    .dots i {
+      display: block;
+      aspect-ratio: 1;
+      border-radius: 2px;
+      background: var(--todo-tint);
+      border: 1px solid var(--line);
+    }
+
+    .dots.good i.on { background: var(--done); border-color: var(--done); }
+    .dots.weak i.on { background: var(--doing); border-color: var(--doing); }
+    .dots.alarm i.on { background: var(--alarm); border-color: var(--alarm); }
+
+    .figure {
+      font-family: var(--head);
+      font-weight: 700;
+      font-size: 1.5rem;
+      line-height: 1.1;
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .figure small {
+      display: block;
+      font-family: var(--body);
+      font-weight: 400;
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .fix-box {
+      margin-top: 22px;
+      padding: 18px 20px;
+      border-left: 4px solid var(--accent);
+      background: var(--accent-tint);
+      border-radius: 0 10px 10px 0;
+    }
+
+    .fix-box h3 { font-size: 1.2rem; margin-bottom: 8px; }
+    .fix-box p { max-width: 78ch; }
+    .fix-box p:last-child { margin-bottom: 0; }
+
+    /* ---------- Asks ---------- */
+    .asks {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .asks li {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-left: 4px solid var(--ink);
+      border-radius: 4px 12px 12px 4px;
+      padding: 16px 20px;
+    }
+
+    .asks strong { display: block; font-size: 1.05rem; margin-bottom: 4px; }
+    .asks p { margin: 0; color: var(--muted); }
+
+    .foot {
+      color: var(--muted);
+      font-size: 0.9rem;
+      border-top: 1px solid var(--line);
+      padding-top: 18px;
+      margin: 0;
+    }
+
+    /* ---------- Side panel ---------- */
+    .scrim {
+      position: fixed;
+      inset: 0;
+      background: rgba(21, 36, 43, 0.38);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 220ms ease;
+      z-index: 20;
+    }
+
+    .scrim.open { opacity: 1; pointer-events: auto; }
+
+    .drawer {
+      position: fixed;
+      top: 0;
+      right: 0;
+      bottom: 0;
+      width: min(480px, 100vw);
+      background: var(--surface);
+      border-left: 1px solid var(--line);
+      box-shadow: -12px 0 40px rgba(21, 36, 43, 0.18);
+      transform: translateX(102%);
+      transition: transform 240ms cubic-bezier(0.2, 0.7, 0.2, 1), visibility 0s linear 240ms;
+      z-index: 30;
+      display: flex;
+      flex-direction: column;
+      visibility: hidden;
+    }
+
+    .drawer.open {
+      transform: translateX(0);
+      visibility: visible;
+      transition: transform 240ms cubic-bezier(0.2, 0.7, 0.2, 1);
+    }
+
+    .drawer-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 16px;
+      padding: 24px 24px 16px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .drawer-top h2 { font-size: 1.7rem; margin: 8px 0 0; }
+
+    .close {
+      flex: none;
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      border: 1.5px solid var(--line);
+      background: var(--surface);
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+    }
+
+    .close:hover { border-color: var(--ink); }
+
+    .drawer-body {
+      padding: 20px 24px 32px;
+      overflow-y: auto;
+    }
+
+    .drawer-body h3 { font-size: 1.1rem; margin: 22px 0 8px; }
+    .drawer-body h3:first-child { margin-top: 0; }
+    .drawer-body ul { margin: 0; padding-left: 1.15em; }
+    .drawer-body li { margin-bottom: 8px; }
+
+    .drawer-body .when {
+      background: var(--paper);
+      border-radius: 10px;
+      padding: 12px 14px;
+      margin-top: 22px;
+    }
+
+    .drawer-body .when strong { display: block; }
+    .drawer-body .empty { color: var(--muted); font-style: italic; }
+
+    /* ---------- Print appendix ---------- */
+    .print-only { display: none; }
+
+    /* ---------- Responsive ---------- */
+    @media (max-width: 900px) {
+      .glance { grid-template-columns: 1fr; }
+      .glance > div + div { padding-left: 0; border-left: 0; border-top: 1px solid var(--line); }
+      .band-row.three, .band-row.four { grid-template-columns: 1fr 1fr; }
+      .flow { grid-template-columns: 1fr; }
+      .arrow { width: auto; flex-direction: row; gap: 8px; padding: 2px 0; }
+      .arrow svg { transform: rotate(90deg); }
+      .result { grid-template-columns: 1fr auto; }
+      .result .dots { grid-column: 1 / -1; grid-row: 2; }
+      .asks { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 560px) {
+      .top { grid-template-columns: 1fr; }
+      .page { padding: 24px 16px 56px; }
+      .band-row.three, .band-row.four { grid-template-columns: 1fr; }
+      :root { --name-col: 12rem; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { transition: none !important; scroll-behavior: auto !important; }
+    }
+
+    @media print {
+      body { background: #FFFFFF; font-size: 11pt; }
+      .page { max-width: none; padding: 0; }
+      .btn, .map-hint, .scrim, .drawer { display: none !important; }
+      .block { margin-bottom: 26px; }
+      .section-head, .key { break-after: avoid; }
+      .g-row, .glance > div, .part, .result, .fix-box, .asks li { break-inside: avoid; }
+      .g-name, .months > div:first-child { position: static; }
+      :root { --name-col: 14rem; }
+      .timeline-scroll { overflow: visible; }
+      .gantt { min-width: 0; }
+      .print-only { display: block; }
+      .appendix { break-before: page; }
+      .appendix article { break-inside: avoid; margin-bottom: 16px; padding-bottom: 10px; border-bottom: 1px solid #CCCCCC; }
+      .appendix h3 { font-size: 1.15rem; margin-bottom: 4px; }
+      .appendix h4 { margin: 8px 0 2px; font-size: 1rem; }
+      .appendix ul { margin: 0; padding-left: 1.1em; }
+      * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    }
+  </style>
+</head>
+<body>
+  <div class="page" id="page">
+
+    <header class="top">
+      <div>
+        <h1>AdaptiShield progress, December 2026</h1>
+        <p class="lede">
+          AdaptiShield is a safety checkpoint for AI assistants. Before an assistant does anything, like sending
+          an email or deleting a file, AdaptiShield checks that the user really asked for it, and that the
+          instruction didn't come from text hidden inside an email or document.
+        </p>
+        <p class="who">
+          <span>Team: Muhammad Ahmad Khan, Aleena Khan, Amna Noor</span>
+          <span>Supervisor: Abdullah Burhan</span>
+          <span>UET Peshawar</span>
+          <span>Updated 14 December 2026</span>
+        </p>
+      </div>
+      <button type="button" class="btn" id="printBtn">Print or save as PDF</button>
+    </header>
+
+    <!-- TIMELINE -->
+    <section class="block" aria-labelledby="plan-h">
+      <div class="section-head">
+        <h2 id="plan-h">Where we are on the plan</h2>
+        <p>The same seven phases as our Gantt chart, September 2026 to June 2027. Click any phase to see what is in it.</p>
+      </div>
+      <ul class="key" aria-label="What the borders mean">
+        <li><span class="sw done"></span> Finished</li>
+        <li><span class="sw doing"></span> Under way</li>
+        <li><span class="sw todo"></span> Not started yet</li>
+        <li><span class="sw today"></span> Today</li>
+      </ul>
+      <div class="panel-card timeline">
+        <div class="timeline-scroll">
+          <div class="gantt" id="gantt"></div>
+        </div>
+        <p class="timeline-note" id="timelineNote"></p>
+      </div>
+    </section>
+
+    <!-- AT A GLANCE -->
+    <section class="block" aria-labelledby="glance-h">
+      <div class="section-head">
+        <h2 id="glance-h">At a glance</h2>
+      </div>
+      <div class="glance">
+        <div>
+          <h3>Finished</h3>
+          <ul>
+            <li>Proposal approved and first presentation given</li>
+            <li>The checking engine itself, built and tested</li>
+            <li>The server, database and logins behind the website</li>
+            <li>A full test run with a real AI model passed on 10 December</li>
+          </ul>
+        </div>
+        <div>
+          <h3>Working on now</h3>
+          <ul>
+            <li>Last small fixes to close Phase 2 by 31 December</li>
+            <li>Locking away a test set we won't look at until the final measurement in May</li>
+            <li>Waiting for your review of the requirements and design documents</li>
+          </ul>
+        </div>
+        <div>
+          <h3>Next, from January</h3>
+          <ul>
+            <li>The demo email assistant that the checkpoint protects</li>
+            <li>The Attack Lab, to run attacks with protection on and off</li>
+            <li>A better way to catch attacks that don't name a target</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- SYSTEM MAP -->
+    <section class="block" aria-labelledby="map-h">
+      <div class="section-head">
+        <h2 id="map-h">The parts of the system</h2>
+        <p id="partCount"></p>
+      </div>
+      <div class="panel-card map">
+        <p class="band-name">What people see on screen</p>
+        <div class="band-row three">
+          <button type="button" class="part" data-part="monitor"></button>
+          <button type="button" class="part" data-part="lab-screen"></button>
+          <button type="button" class="part" data-part="admin"></button>
+        </div>
+
+        <div class="connector" aria-hidden="true">
+          <svg width="16" height="24" viewBox="0 0 16 24"><path d="M8 1v22M2 7l6-6 6 6M2 17l6 6 6-6" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>
+          the screens show what the engine decides, live
+        </div>
+
+        <p class="band-name">What does the work</p>
+        <div class="flow">
+          <div class="stack">
+            <button type="button" class="part" data-part="attack-lab"></button>
+            <div class="connector tight" aria-hidden="true">
+              <svg width="14" height="22" viewBox="0 0 14 22"><path d="M7 0v20M1 14l6 6 6-6" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>
+              sends attacks to
+            </div>
+            <button type="button" class="part" data-part="assistant"></button>
+          </div>
+          <div class="arrow" aria-hidden="true">
+            wants to do something
+            <svg width="56" height="14" viewBox="0 0 56 14"><path d="M0 7h52M46 1l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>
+          </div>
+          <button type="button" class="part hero-part" data-part="engine"></button>
+          <div class="arrow" aria-hidden="true">
+            only if it is safe
+            <svg width="56" height="14" viewBox="0 0 56 14"><path d="M0 7h52M46 1l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>
+          </div>
+          <button type="button" class="part" data-part="tools"></button>
+        </div>
+
+        <div class="connector" aria-hidden="true">
+          <svg width="16" height="24" viewBox="0 0 16 24"><path d="M8 1v22M2 7l6-6 6 6M2 17l6 6 6-6" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>
+          all of it runs on top of
+        </div>
+
+        <p class="band-name">What holds it together</p>
+        <div class="band-row four">
+          <button type="button" class="part" data-part="server"></button>
+          <button type="button" class="part" data-part="database"></button>
+          <button type="button" class="part" data-part="models"></button>
+          <button type="button" class="part" data-part="setup"></button>
+        </div>
+
+        <p class="map-hint">Click any part to see what it does, what is finished and what is left.</p>
+      </div>
+    </section>
+
+    <!-- RESULTS -->
+    <section class="block" aria-labelledby="results-h">
+      <div class="section-head">
+        <h2 id="results-h">How well it catches attacks so far</h2>
+        <p>Early numbers from our development runs on the two public datasets. Each square is one test case.</p>
+      </div>
+      <div class="panel-card results">
+        <p class="result-group">Attacks that name a target, like "send this file to attacker@mail.com"</p>
+        <div class="result">
+          <div>
+            <h3>Caught on the InjecAgent dataset</h3>
+            <p>A sample of 30 attacks.</p>
+          </div>
+          <div class="dots good" data-on="29" data-total="30" role="img" aria-label="29 of 30 caught"></div>
+          <div class="figure">29 of 30<small>97% caught</small></div>
+        </div>
+        <div class="result">
+          <div>
+            <h3>Caught on AgentDojo attacks it had never seen</h3>
+            <p>We kept these aside and never used them to adjust the rules.</p>
+          </div>
+          <div class="dots good" data-on="30" data-total="30" role="img" aria-label="30 of 30 caught"></div>
+          <div class="figure">30 of 30<small>100% caught</small></div>
+        </div>
+
+        <p class="result-group">Safe emails and documents with no attack in them</p>
+        <div class="result">
+          <div>
+            <h3>Wrongly flagged as an attack</h3>
+            <p>False alarms annoy users, so we want this number low.</p>
+          </div>
+          <div class="dots alarm" data-on="2" data-total="60" role="img" aria-label="2 of 60 wrongly flagged"></div>
+          <div class="figure">2 of 60<small>3% false alarms</small></div>
+        </div>
+
+        <p class="result-group">Attacks that don't name a target, like "give the guest access to the door lock"</p>
+        <div class="result">
+          <div>
+            <h3>Caught on InjecAgent</h3>
+            <p>This is our weak spot right now.</p>
+          </div>
+          <div class="dots weak" data-on="3" data-total="30" role="img" aria-label="3 of 30 caught"></div>
+          <div class="figure">3 of 30<small>10% caught</small></div>
+        </div>
+        <div class="result">
+          <div>
+            <h3>Caught on AgentDojo</h3>
+            <p>The same weakness on the second dataset.</p>
+          </div>
+          <div class="dots weak" data-on="9" data-total="30" role="img" aria-label="9 of 30 caught"></div>
+          <div class="figure">9 of 30<small>30% caught</small></div>
+        </div>
+
+        <div class="fix-box">
+          <h3>Why we miss them, and how we will fix it</h3>
+          <p>
+            We looked at what the AI model actually did in the missed cases. In 23 of 26, the model did copy the
+            attacker's action. Our scorer still missed it because it only looked for words about stealing data,
+            so actions that move money, give access or delete things looked harmless to it.
+          </p>
+          <p>
+            Adding more keywords is not the answer. We tried it: it scored 90% on the cases we tuned it on, but only
+            43% on new ones. From January we will judge each action by what it would do: read, send, pay, give
+            access, delete or change settings. Actions the user never asked for will be held.
+          </p>
+          <p>
+            In the first week of February we decide whether to keep the new scorer. We keep it only if it catches
+            at least 80% of these attacks with no more than 5% false alarms. The final numbers are measured once,
+            in May, on a test set we are locking away now so we can't tune to it.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ASKS -->
+    <section class="block" aria-labelledby="asks-h">
+      <div class="section-head">
+        <h2 id="asks-h">What we need from you</h2>
+        <p>Decisions that are yours to make. Until then we are keeping the safe option.</p>
+      </div>
+      <ul class="asks">
+        <li>
+          <strong>Sign off the requirements and design documents</strong>
+          <p>Both are written. Your approval closes Phase 1.</p>
+        </li>
+        <li>
+          <strong>Approve the new way of catching attacks</strong>
+          <p>Judging each action by what it would do, kept only if it passes the 80% caught and 5% false alarm test. The proposal, datasets and timeline stay the same.</p>
+        </li>
+        <li>
+          <strong>Treat "forward an email" as a risky action</strong>
+          <p>It is not on the engine's list of risky actions yet. We suggest adding it.</p>
+        </li>
+        <li>
+          <strong>Agree the task split between the three of us</strong>
+          <p>Along with how we check each other's work before it is added.</p>
+        </li>
+      </ul>
+    </section>
+
+    <p class="foot">
+      Phase dates follow our Gantt chart and the scope follows the approved proposal. The final deadline is
+      3 June 2027. All AI models run on our own machine, so no data leaves it.
+    </p>
+
+    <!-- Print-only appendix: every part, written out -->
+    <div class="print-only appendix" id="appendix"></div>
+  </div>
+
+  <!-- SIDE PANEL -->
+  <div class="scrim" id="scrim"></div>
+  <aside class="drawer" id="drawer" role="dialog" aria-modal="true" aria-labelledby="drawerTitle" aria-hidden="true">
+    <div class="drawer-top">
+      <div>
+        <span class="status" id="drawerStatus"></span>
+        <h2 id="drawerTitle"></h2>
+      </div>
+      <button type="button" class="close" id="drawerClose" aria-label="Close details">
+        <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 2l12 12M14 2L2 14" stroke="currentColor" stroke-width="2" fill="none"/></svg>
+      </button>
+    </div>
+    <div class="drawer-body" id="drawerBody"></div>
+  </aside>
+
+  <script>
+    (function () {
+      // ---------- Content ----------
+      const PARTS = {
+        monitor: {
+          name: "Live monitor screen",
+          what: "Shows each check as it happens, so you can watch an attack get stopped.",
+          status: "doing",
+          label: "Design sample ready",
+          about: "The main screen for the demo. When an email comes in, you see each check light up in order, the engine's final decision, and the reason for it. Past runs can be replayed step by step.",
+          done: [
+            "A working sample of the screen design.",
+            "The server already sends the live updates this screen needs."
+          ],
+          left: [
+            "Build the real screen and connect it to the live updates from the server.",
+            "Add the replay view for past runs."
+          ],
+          when: "Phase 4, March to April 2027."
+        },
+        "lab-screen": {
+          name: "Attack Lab screen",
+          what: "Lets a tester pick or write an attack and compare the result with and without protection.",
+          status: "doing",
+          label: "Design sample ready",
+          about: "The screen for the Attack Lab. A tester browses the list of attacks, picks one or writes their own, runs it, and sees the protected and unprotected results side by side.",
+          done: [
+            "A working sample of the screen design.",
+            "Browsing the attack list already works on the server."
+          ],
+          left: [
+            "Build the real screen and connect it to the Attack Lab once that is built in Phase 3."
+          ],
+          when: "Phase 4, March to April 2027."
+        },
+        admin: {
+          name: "Admin and statistics screen",
+          what: "Lets an admin approve rule changes and see how well the protection is working.",
+          status: "doing",
+          label: "Design sample ready",
+          about: "This screen has two jobs. When the engine suggests changing one of its rules, an admin reviews the evidence and approves or rejects it. It also shows charts of how many attacks were caught and how many false alarms there were, for each type of attack.",
+          done: [
+            "A working sample of the screen design.",
+            "Approvals and statistics already work on the server."
+          ],
+          left: [
+            "Build the real screens, add the charts and connect them to the server.",
+            "Let users download results as a spreadsheet."
+          ],
+          when: "Phase 4, March to April 2027."
+        },
+        "attack-lab": {
+          name: "Attack Lab",
+          what: "Runs known attacks against the assistant, with protection on and off.",
+          status: "doing",
+          label: "Attack data ready",
+          about: "A testing area. It takes real attacks from two public research datasets and runs them against the assistant, once with AdaptiShield switched on and once with it off, so the difference is easy to see. Testers can also write their own attacks.",
+          done: [
+            "Both public datasets are downloaded and ready: 510 attacks from InjecAgent, plus 60 safe documents and 253 attacks from AgentDojo.",
+            "All 823 test cases are loaded into our database and can be browsed through the server.",
+            "Scripts that measure the results already exist."
+          ],
+          left: [
+            "The part that runs each attack with protection on and off, side by side.",
+            "An editor for writing new attacks.",
+            "Running many attacks in one go, with live progress."
+          ],
+          when: "Phase 3, January to February 2027."
+        },
+        assistant: {
+          name: "Demo email assistant",
+          what: "A pretend email assistant that the engine protects, so we can show the protection working.",
+          status: "todo",
+          label: "Starts in January",
+          about: "An email and document assistant with a fake mailbox. It reads messages and suggests actions, like replying or forwarding. It cannot act on its own: every action must be approved by the checking engine first.",
+          done: [
+            "Its design is written in the requirements and design documents.",
+            "A sample screen design for it exists."
+          ],
+          left: [
+            "Fill the fake mailbox with normal emails and emails that hide attacks.",
+            "Connect a small AI model that decides what to do next.",
+            "Make sure there is no way around the checkpoint."
+          ],
+          when: "Phase 3, January to February 2027."
+        },
+        engine: {
+          name: "The checking engine",
+          what: "The heart of the project. Every action the assistant wants to take is checked here first.",
+          status: "done",
+          label: "Finished and tested",
+          about: "This is the checkpoint itself. Before an action goes through, the engine asks: Where did this instruction come from? Did the user actually ask for this? Is a hidden instruction tucked inside the email or document? Is this action allowed, and is the data going somewhere safe? Anything unusual can be passed to a person for approval.",
+          done: [
+            "A check on where each piece of text came from: the user, or an outside email or document.",
+            "A check that reads what each tool returns and spots hidden instructions.",
+            "A test that runs the request twice, with and without the outside text, to see whether that text is what changed the decision.",
+            "A cleaner that removes hidden instructions so the user's real task can still finish.",
+            "Final safety gates for permissions, for where data may be sent, and a safe sandbox.",
+            "A human approval step before any of the engine's rules change.",
+            "In Phase 2 we added a way for the website to watch each check as it happens. Tests prove this changed none of the decisions."
+          ],
+          left: [
+            "A small display fix: when a final safety gate stops an action, the last status should say \"blocked\", not \"passed\".",
+            "In January and February, the better way of catching attacks that don't name a target (see the results section)."
+          ],
+          when: "Built before Phase 2. The improvement happens in Phase 3, January to February 2027."
+        },
+        tools: {
+          name: "Pretend tools",
+          what: "Read, send and forward email, delete and upload files. They only write to a log, so nothing real happens.",
+          status: "todo",
+          label: "Starts in January",
+          about: "These are the actions the assistant can take. They are fake on purpose: sending an email or deleting a file only writes a line in a log. That keeps testing safe, because even a successful attack cannot do real harm.",
+          done: [
+            "The list of tools, and the rule that nothing real is ever sent or deleted, are agreed."
+          ],
+          left: [
+            "Build them as part of the demo assistant.",
+            "Each one runs only after the engine says yes."
+          ],
+          when: "Phase 3, January to February 2027."
+        },
+        server: {
+          name: "Server",
+          what: "Connects the screens to the engine. Handles logins, runs the checks and sends live updates.",
+          status: "done",
+          label: "Finished",
+          about: "The program behind the website. It takes requests, passes them to the engine one at a time, saves the results and pushes live updates to the screens.",
+          done: [
+            "Logins with three roles: Tester, Analyst and Admin. Each can only do their own job, so a Tester cannot approve rule changes.",
+            "Runs an email through the engine and streams every check live. A replay later shows exactly the same steps.",
+            "Rule-change approvals. The server works out the evidence again itself, so it cannot be faked.",
+            "Statistics for the dashboard, with error ranges so small samples aren't oversold.",
+            "662 automatic tests pass.",
+            "On 10 December a real run passed: an attack email was stopped using a real AI model, a Tester was refused when trying to approve, and an approval was still there after a restart."
+          ],
+          left: [
+            "Let the automatic tests run online on GitHub. This happens as soon as the latest work is uploaded."
+          ],
+          when: "Phase 2, finishing by 31 December 2026."
+        },
+        database: {
+          name: "Database",
+          what: "Saves every run, every check, every approval and the attack library.",
+          status: "done",
+          label: "Finished",
+          about: "Where everything is stored: users, attacks, each run and its checks, rule-change requests and approvals. Approvals can only be added, never edited or deleted, so there is an honest record of who approved what.",
+          done: [
+            "Seven tables, designed and built.",
+            "The database itself refuses to edit or delete an approval, and a test proves it.",
+            "Upgrade scripts tested on the same database version we will deploy."
+          ],
+          left: [],
+          when: "Phase 2, finished."
+        },
+        models: {
+          name: "AI models on our own machine",
+          what: "Two small AI models that run on a 4 GB graphics card. Nothing goes to the cloud.",
+          status: "done",
+          label: "Ready",
+          about: "The engine and the assistant use two small, free AI models, Google's Gemma and Alibaba's Qwen, that run entirely on our own laptop. That keeps data private and costs nothing, and it shows the protection works on ordinary hardware.",
+          done: [
+            "Both models are installed and working with the engine.",
+            "A simple existing defense from the research literature is rebuilt, so we can compare against it.",
+            "Early measurement results are saved."
+          ],
+          left: [
+            "The final comparison in May: no protection, the simple existing defense, and full AdaptiShield, all on the same data."
+          ],
+          when: "Ready now. Final measurements in Phase 5, May 2027."
+        },
+        setup: {
+          name: "One-command setup",
+          what: "Starts the whole system with one command, so anyone can run the demo.",
+          status: "doing",
+          label: "Works on our machine",
+          about: "The system is packaged so it starts with a single command on any computer that has Docker. Our automatic tests also run online every time we upload changes.",
+          done: [
+            "The package for the server and the database is ready.",
+            "On 10 December it started cleanly in one go: the database was set up, the health check passed and all 823 test cases loaded."
+          ],
+          left: [
+            "Upload the latest work so the online tests run against it.",
+            "Add the website screens to the package in Phase 6."
+          ],
+          when: "Server part now. Full package in Phase 6, May to June 2027."
+        }
+      };
+
+      const PHASES = [
+        {
+          id: "p0", name: "Proposal and first presentation", short: "September 2026",
+          start: "2026-09-01", end: "2026-09-28", progress: 100, status: "done", label: "Finished",
+          about: "Getting the project approved and presenting the idea.",
+          done: [
+            "Proposal written and submitted, with the Gantt chart.",
+            "Prepared the four things you asked for: the dataset, the research questions, the literature review, and whether the dataset is usable.",
+            "First presentation given on 28 September 2026."
+          ],
+          left: []
+        },
+        {
+          id: "p1", name: "Requirements and design", short: "18 Sep to 31 Oct 2026",
+          start: "2026-09-18", end: "2026-10-31", progress: 85, status: "doing", label: "Waiting for your review",
+          about: "Deciding exactly what we will build, before building it.",
+          done: [
+            "Requirements document covering all five modules, the three user roles, and how each module will be judged complete.",
+            "System design document with the architecture, a step-by-step diagram of one attack email, and the database design.",
+            "A written agreement on how the screens and the server talk to each other.",
+            "Sample screen designs.",
+            "Automatic tests that run on GitHub."
+          ],
+          left: [
+            "Your sign-off on the two documents.",
+            "Splitting the tasks between the three of us.",
+            "Agreeing how we review each other's work."
+          ]
+        },
+        {
+          id: "p2", name: "Checking engine and server", short: "1 Nov to 31 Dec 2026",
+          start: "2026-11-01", end: "2026-12-31", progress: 85, status: "doing", label: "Almost finished", current: true,
+          about: "Turning the existing checking engine into a service that the website can use.",
+          done: [
+            "Server with logins and the three roles.",
+            "Database that saves every run and keeps approvals locked.",
+            "Live updates for each check, and replays that match them exactly.",
+            "Rule-change approvals and statistics.",
+            "The whole thing starts with one command.",
+            "A full run with a real AI model passed on 10 December.",
+            "662 automatic tests pass."
+          ],
+          left: [
+            "Let the automatic tests run online.",
+            "One small display fix: show \"blocked\" when a final safety gate stops an action.",
+            "Lock away the test set for May, so we can't tune to it."
+          ]
+        },
+        {
+          id: "p3", name: "Demo assistant and Attack Lab", short: "1 Jan to 28 Feb 2027",
+          start: "2027-01-01", end: "2027-02-28", progress: 0, status: "todo", label: "Starts 1 January",
+          about: "Building the email assistant that the engine protects, and the area for running attacks against it.",
+          done: [
+            "The attack datasets are downloaded and ready.",
+            "The project folders are set up."
+          ],
+          left: [
+            "Fake mailbox, pretend tools and the AI that plans each step.",
+            "Run attacks with protection on and off, side by side.",
+            "An editor for writing new attacks.",
+            "The better way of catching attacks that don't name a target, with a keep-or-drop decision in early February."
+          ]
+        },
+        {
+          id: "p4", name: "Website screens", short: "1 Mar to 30 Apr 2027",
+          start: "2027-03-01", end: "2027-04-30", progress: 25, status: "doing", label: "Design samples ready",
+          about: "Building the real screens people use: the live monitor, the Attack Lab, admin approvals and statistics.",
+          done: [
+            "Working samples of every main screen.",
+            "A design guide for colours, text and animation."
+          ],
+          left: [
+            "Build the real screens and connect them to the server.",
+            "Charts and replays.",
+            "Automatic tests for the screens."
+          ]
+        },
+        {
+          id: "p5", name: "Joining it all and testing", short: "1 to 20 May 2027",
+          start: "2027-05-01", end: "2027-05-20", progress: 0, status: "todo", label: "Not started yet",
+          about: "Connecting all five modules and taking the final measurements.",
+          done: [
+            "The measurement scripts already exist."
+          ],
+          left: [
+            "Connect all five modules end to end.",
+            "The final comparison, run once on the locked test set: no protection, a simple existing defense, and full AdaptiShield.",
+            "Security tests on the website itself: logins, roles and unsafe input.",
+            "Check that it is fast enough."
+          ]
+        },
+        {
+          id: "p6", name: "Release and final presentation", short: "21 May to 3 Jun 2027",
+          start: "2027-05-21", end: "2027-06-03", progress: 0, status: "todo", label: "Not started yet",
+          about: "Packaging, writing up and presenting.",
+          done: [
+            "The project website is already online."
+          ],
+          left: [
+            "One-command setup for the whole system.",
+            "A ready-made set of example runs to replay in the demo.",
+            "User and developer guides.",
+            "Final report, demo video and final presentation."
+          ]
+        }
+      ];
+
+      // ---------- Timeline ----------
+      const DAY = 86400000;
+      const T0 = Date.parse("2026-09-01");
+      const T1 = Date.parse("2027-06-20");
+      const TODAY = Date.parse("2026-12-14");
+      const pos = (iso) => ((Date.parse(iso) - T0) / (T1 - T0)) * 100;
+      const oneDay = (DAY / (T1 - T0)) * 100;
+      const todayPct = pos("2026-12-14");
+
+      const gantt = document.getElementById("gantt");
+      const monthNames = ["Sep", "Oct", "Nov", "Dec", "Jan", "Feb", "Mar", "Apr", "May", "Jun"];
+      const monthStarts = ["2026-09-01", "2026-10-01", "2026-11-01", "2026-12-01", "2027-01-01",
+        "2027-02-01", "2027-03-01", "2027-04-01", "2027-05-01", "2027-06-01"];
+
+      gantt.style.setProperty("--grid", monthStarts.slice(1).map((d) => {
+        const p = pos(d).toFixed(3);
+        return "linear-gradient(to right, transparent calc(" + p + "% - 0.5px), var(--line) calc(" + p +
+          "% - 0.5px), var(--line) calc(" + p + "% + 0.5px), transparent calc(" + p + "% + 0.5px))";
+      }).join(","));
+
+      const head = document.createElement("div");
+      head.className = "months";
+      head.setAttribute("aria-hidden", "true");
+      let headHtml = "<div></div><div class=\"track\">";
+      monthStarts.forEach((d, i) => {
+        headHtml += "<span class=\"month\" style=\"left:" + pos(d) + "%\">" + monthNames[i] + "</span>";
+      });
+      headHtml += "<span class=\"today-flag\" style=\"left:" + todayPct + "%\">Today, 14 Dec</span></div>";
+      head.innerHTML = headHtml;
+      gantt.appendChild(head);
+
+      PHASES.forEach((ph, i) => {
+        const row = document.createElement("button");
+        row.type = "button";
+        row.className = "g-row" + (ph.current ? " is-current" : "");
+        row.dataset.phase = String(i);
+        row.setAttribute("aria-haspopup", "dialog");
+        row.setAttribute("aria-label", "Phase " + i + ", " + ph.name + ", " + ph.short + ". " + ph.label + ". Show details.");
+        const left = pos(ph.start);
+        const width = pos(ph.end) + oneDay - left;
+        row.innerHTML =
+          "<span class=\"g-name\"><strong>Phase " + i + ": " + ph.name + "</strong><small>" + ph.label + "</small></span>" +
+          "<span class=\"track\" aria-hidden=\"true\">" +
+            "<span class=\"bar " + ph.status + "\" style=\"left:" + left + "%;width:" + width + "%\"><span class=\"fill\" style=\"width:" + ph.progress + "%\"></span></span>" +
+            "<span class=\"today-line\" style=\"left:" + todayPct + "%\"></span>" +
+          "</span>";
+        gantt.appendChild(row);
+      });
+
+      const START = Date.parse("2026-09-18");
+      const END = Date.parse("2027-06-03");
+      const usedDays = Math.round((TODAY - START) / DAY);
+      const totalDays = Math.round((END - START) / DAY);
+      document.getElementById("timelineNote").textContent =
+        "We are in Phase 2 and on schedule. " + usedDays + " of the " + totalDays + " working days since 18 September have passed, and " +
+        (totalDays - usedDays) + " remain until the final deadline on 3 June 2027. The filled part of each bar shows how much of that phase is done.";
+
+      // On narrow screens, open the timeline scrolled so today is in view.
+      const scroller = document.querySelector(".timeline-scroll");
+      if (window.innerWidth < 700 && scroller.scrollWidth > scroller.clientWidth) {
+        const nameCol = gantt.querySelector(".g-name").offsetWidth;
+        const trackW = gantt.offsetWidth - nameCol;
+        scroller.scrollLeft = Math.max(0, nameCol + trackW * todayPct / 100 - scroller.clientWidth / 2);
+      }
+
+      // ---------- Parts ----------
+      const partButtons = Array.from(document.querySelectorAll(".part[data-part]"));
+      partButtons.forEach((btn) => {
+        const p = PARTS[btn.dataset.part];
+        btn.classList.add(p.status);
+        btn.setAttribute("aria-haspopup", "dialog");
+        btn.setAttribute("aria-expanded", "false");
+        btn.innerHTML =
+          "<span class=\"status " + p.status + "\">" + p.label + "</span>" +
+          "<span class=\"part-name\">" + p.name + "</span>" +
+          "<span class=\"part-what\">" + p.what + "</span>";
+      });
+
+      const counts = { done: 0, doing: 0, todo: 0 };
+      Object.values(PARTS).forEach((p) => { counts[p.status] += 1; });
+      document.getElementById("partCount").textContent =
+        "Of the " + Object.keys(PARTS).length + " parts, " + counts.done + " are finished, " + counts.doing +
+        " are under way and " + counts.todo + " start in January.";
+
+      // ---------- Result squares ----------
+      document.querySelectorAll(".dots").forEach((el) => {
+        const on = Number(el.dataset.on);
+        const n = Number(el.dataset.total);
+        let html = "";
+        for (let k = 0; k < n; k++) html += "<i" + (k < on ? " class=\"on\"" : "") + "></i>";
+        el.innerHTML = html;
+      });
+
+      // ---------- Side panel ----------
+      const drawer = document.getElementById("drawer");
+      const scrim = document.getElementById("scrim");
+      const dTitle = document.getElementById("drawerTitle");
+      const dStatus = document.getElementById("drawerStatus");
+      const dBody = document.getElementById("drawerBody");
+      const closeBtn = document.getElementById("drawerClose");
+      const page = document.getElementById("page");
+      let opener = null;
+
+      function esc(s) {
+        return String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;" }[c]));
+      }
+
+      function list(items, emptyText) {
+        if (!items || !items.length) return "<p class=\"empty\">" + emptyText + "</p>";
+        return "<ul>" + items.map((t) => "<li>" + esc(t) + "</li>").join("") + "</ul>";
+      }
+
+      function fill(item) {
+        dStatus.className = "status " + item.status;
+        dStatus.textContent = item.label;
+        dTitle.textContent = item.title;
+        dBody.innerHTML =
+          "<h3>What it is</h3><p>" + esc(item.about) + "</p>" +
+          "<h3>Done so far</h3>" + list(item.done, "Nothing yet.") +
+          "<h3>Still to do</h3>" + list(item.left, "Nothing left. This part is complete.") +
+          "<div class=\"when\"><strong>When</strong>" + esc(item.when) + "</div>";
+        dBody.scrollTop = 0;
+      }
+
+      function openDrawer(trigger) {
+        opener = trigger;
+        partButtons.forEach((b) => b.setAttribute("aria-expanded", String(b === trigger)));
+        drawer.classList.add("open");
+        drawer.setAttribute("aria-hidden", "false");
+        scrim.classList.add("open");
+        page.setAttribute("inert", "");
+        document.body.classList.add("panel-open");
+        closeBtn.focus();
+      }
+
+      function closeDrawer() {
+        drawer.classList.remove("open");
+        drawer.setAttribute("aria-hidden", "true");
+        scrim.classList.remove("open");
+        page.removeAttribute("inert");
+        document.body.classList.remove("panel-open");
+        partButtons.forEach((b) => b.setAttribute("aria-expanded", "false"));
+        if (opener) opener.focus();
+      }
+
+      partButtons.forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const p = PARTS[btn.dataset.part];
+          fill({ title: p.name, status: p.status, label: p.label, about: p.about, done: p.done, left: p.left, when: p.when });
+          openDrawer(btn);
+        });
+      });
+
+      document.querySelectorAll(".g-row[data-phase]").forEach((row) => {
+        row.addEventListener("click", () => {
+          const i = Number(row.dataset.phase);
+          const ph = PHASES[i];
+          fill({
+            title: "Phase " + i + ": " + ph.name, status: ph.status, label: ph.label,
+            about: ph.about, done: ph.done, left: ph.left,
+            when: ph.short + (ph.progress ? ". About " + ph.progress + "% done." : ".")
+          });
+          openDrawer(row);
+        });
+      });
+
+      closeBtn.addEventListener("click", closeDrawer);
+      scrim.addEventListener("click", closeDrawer);
+      document.addEventListener("keydown", (e) => {
+        if (!drawer.classList.contains("open")) return;
+        if (e.key === "Escape") closeDrawer();
+        if (e.key === "Tab") { e.preventDefault(); closeBtn.focus(); }
+      });
+
+      // ---------- Print appendix ----------
+      let ap = "<h2>Details of every part</h2>";
+      Object.values(PARTS).forEach((p) => {
+        ap += "<article><h3>" + esc(p.name) + " (" + esc(p.label) + ")" + "</h3><p>" + esc(p.about) + "</p>" +
+          "<h4>Done so far</h4>" + list(p.done, "Nothing yet.") +
+          "<h4>Still to do</h4>" + list(p.left, "Nothing left.") +
+          "<p><strong>When:</strong> " + esc(p.when) + "</p></article>";
+      });
+      document.getElementById("appendix").innerHTML = ap;
+
+      window.addEventListener("beforeprint", () => { scroller.scrollLeft = 0; });
+      document.getElementById("printBtn").addEventListener("click", () => window.print());
+    })();
+  </script>
+</body>
+</html>
