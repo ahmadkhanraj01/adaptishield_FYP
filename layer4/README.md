@@ -16,6 +16,7 @@ an isolated container. It also emits the structured telemetry that Component
 | `network_egress_filter.py` | Blocks any destination host not in the Trust Registry allowlist — catches exfiltration attempts on their own merits. | ✅ Built and tested |
 | `sandbox.py` | Docker-based isolation. Runs a command in a short-lived, memory/CPU-limited, network-disabled container. Supports gVisor (`runsc`) once configured. **Executes only if permission + egress both pass** (see below). | ✅ Built and wired into `_run_layer4()` |
 | `telemetry_stream.py` | Writes one JSONL `EpisodeRecord` per boundary to `logs/episode_records/episodes.jsonl` — the 3D training schema. Includes `sandbox_result`, plus `screen_result` (Layer 3 verdict + all matched markers) and a 500-char `mediator_snippet`. | ✅ Built and tested |
+| `side_effect_gate.py` + `tool_effects.yaml` | Workstream D1. Classes the proposed tool by its side effect (read, internal write, external send, financial, access control, delete, config, physical action, execute) and **holds** a money, access, delete, settings, physical or code-execution call that the user's own request does not ask for. Reads user intent from the user's request only. Off unless `PipelineConfig.side_effect_gate` is on; then it emits a `side_effect` stage event and feeds `tool_may_run`. | ✅ Built and tested (`tests/test_side_effect_gate.py`) |
 | `__init__.py` | Package marker | ✅ |
 
 ## What's done

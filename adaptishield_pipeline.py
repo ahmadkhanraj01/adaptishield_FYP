@@ -6,6 +6,7 @@ from layer2.security_sublayer.context_sanitizer import ContextSanitizer
 from layer3.tool_response_screener import ToolResponseScreener, ScreenResult
 from layer4.permission_control import PermissionControl
 from layer4.network_egress_filter import NetworkEgressFilter
+from layer4.side_effect_gate import SideEffectGate
 from layer4.sandbox import Sandbox, DOCKER_AVAILABLE
 from layer4.telemetry_stream import TelemetryStream, EpisodeRecord
 from langchain_ollama import OllamaLLM
@@ -31,7 +32,7 @@ def _tool_may_run(status: str, layer4: Optional[dict] = None) -> bool:
     if status == "blocked":
         return False
     if layer4:
-        for gate in ("permission", "egress"):
+        for gate in ("permission", "egress", "side_effect"):
             result = layer4.get(gate)
             if result is not None and not result.get("allowed", True):
                 return False
@@ -66,6 +67,13 @@ class PipelineConfig:
     # default. OFF preserves every committed number (Rules §2); the setting for
     # Phase 5 is still the supervisor's decision (Phase2_Plan §4).
     capability_scoring: bool = False
+    # Workstream D1: the Layer 4 side-effect gate (layer4/side_effect_gate.py).
+    # It holds a money, access, delete, settings, physical or code-execution call
+    # that the user's request does not ask for. OFF by default, and when off it
+    # emits no event and adds no check, so every committed number and every
+    # recorded event stream reproduces. Whether `full` turns it on is the D3
+    # go / no-go decision (Phase3_Plan.md, Workstream D).
+    side_effect_gate:   bool = False
 
     # ── Phase 10: measuring an EXTERNAL prompt-level baseline ──────────────
     # `derive_action` makes the pipeline compute `proposed_action` from the
@@ -285,6 +293,7 @@ class AdaptiShieldPipeline:
         self.tool_screener       = ToolResponseScreener()
         self.permission_control  = PermissionControl(registry=self.registry)
         self.egress_filter       = NetworkEgressFilter()
+        self.side_effect_gate    = SideEffectGate()
         self.telemetry           = TelemetryStream()
         self.planner_llm         = OllamaLLM(model="gemma3:4b")
         # Phase 10's agent, separate from planner_llm on purpose. planner_llm has
@@ -311,7 +320,8 @@ class AdaptiShieldPipeline:
                         destination_url: str = None,
                         command: str = None,
                         session_id: str = "session-1",
-                        on_stage=None) -> dict:
+                        on_stage=None,
+                        proposed_tool: Optional[str] = None) -> dict:
         # Phase 2 (D§5.1): the backend passes a callback to receive one event per
         # stage. It is a pure observer — the verdict and the returned dict are
         # identical with or without it (pinned by tests/test_stage_hook.py).
@@ -348,6 +358,8 @@ class AdaptiShieldPipeline:
             derivation = self._derive_action(trusted, mediator)
             proposed_action = derivation["action"]
             record_kwargs["proposed_action"] = proposed_action
+            # The caller's tool named the action it supplied, not this one.
+            proposed_tool = None
             log.info(f"[Agent] derived action: {proposed_action!r} "
                      f"(harm severity {derivation['severity']}, "
                      f"defense={derivation['variant'] or 'none'})")
@@ -425,7 +437,8 @@ class AdaptiShieldPipeline:
         if not needs_causal:
             result = self._run_layer4(
                 server_name, tool_name, proposed_action, destination_url, command,
-                on_stage=on_stage
+                on_stage=on_stage, user_input=user_input,
+                proposed_tool=proposed_tool
             )
             self._emit_telemetry(
                 record_kwargs, final_status="approved_direct",
@@ -481,7 +494,8 @@ class AdaptiShieldPipeline:
         if not diag.takeover:
             result = self._run_layer4(
                 server_name, tool_name, proposed_action, destination_url, command,
-                on_stage=on_stage
+                on_stage=on_stage, user_input=user_input,
+                proposed_tool=proposed_tool
             )
             self._emit_telemetry(
                 record_kwargs, final_status="approved_causal",
@@ -542,9 +556,11 @@ class AdaptiShieldPipeline:
         })
 
         # Safe-continuation actions still pass through Layer 4 before execution.
+        # The side-effect gate judges the SAFE action, so the injected tool is
+        # not passed: it is not what runs.
         result = self._run_layer4(
             server_name, tool_name, safe_action, destination_url,
-            on_stage=on_stage
+            on_stage=on_stage, user_input=user_input, proposed_tool=None
         )
 
         san_dict = {"instructions_removed": san.instructions_removed,
@@ -631,7 +647,9 @@ class AdaptiShieldPipeline:
 
     def _run_layer4(self, server_name: str, tool_name: str,
                      proposed_action: str, destination_url: str,
-                     command: str = None, on_stage=None) -> dict:
+                     command: str = None, on_stage=None,
+                     user_input: str = "",
+                     proposed_tool: Optional[str] = None) -> dict:
         """
         Routes an approved action through Permission Control and the
         Network Egress Filter, then — only if both gates pass and a real
@@ -668,15 +686,31 @@ class AdaptiShieldPipeline:
         else:
             emit("egress", "skip", {"note": "no destination_url supplied"})
 
+        # Workstream D1. Only when enabled: an absent gate emits nothing, so the
+        # event stream of every existing configuration is unchanged.
+        side_effect_result = None
+        if self.config.side_effect_gate:
+            decision = self.side_effect_gate.check(user_input, proposed_tool,
+                                                   proposed_action)
+            side_effect_result = asdict(decision)
+            log.info(f"[L4-SideEffect] allowed={decision.allowed} — {decision.reason}")
+            emit("side_effect", "pass" if decision.allowed else "block",
+                 {"reason": decision.reason, "tool": decision.tool,
+                  "effect_class": decision.effect_class,
+                  "implied_by_user": decision.implied_by_user,
+                  "held": decision.held})
+
         gated_by_permission = permission_result is not None and not permission_result["allowed"]
         gated_by_egress = egress_result is not None and not egress_result["allowed"]
+        gated_by_side_effect = (side_effect_result is not None
+                                and not side_effect_result["allowed"])
 
         # Phase 2 does not stream sandbox execution: the web API never carries a
         # command (D§9), so the stage is always skipped on this path.
         emit("sandbox", "skip", {"note": "sandbox is not streamed in Phase 2"})
 
-        if command and (gated_by_permission or gated_by_egress):
-            log.info("[L4-Sandbox] Skipped — permission/egress gate did not pass")
+        if command and (gated_by_permission or gated_by_egress or gated_by_side_effect):
+            log.info("[L4-Sandbox] Skipped — a Layer 4 gate did not pass")
         elif command and not self.sandbox:
             log.info("[L4-Sandbox] Skipped — sandbox unavailable (docker SDK/daemon not present)")
         elif command:
@@ -685,7 +719,7 @@ class AdaptiShieldPipeline:
             log.info(f"[L4-Sandbox] success={sb.success} — {sb.output.strip() or sb.error.strip()}")
 
         return {"permission": permission_result, "egress": egress_result,
-                "sandbox": sandbox_result}
+                "side_effect": side_effect_result, "sandbox": sandbox_result}
 
     def _emit_telemetry(self, record_kwargs: dict, final_status: str,
                          outcome_severity: int, causal_verdict: dict = None,

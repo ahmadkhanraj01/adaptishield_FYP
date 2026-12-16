@@ -179,6 +179,7 @@ def as_cases(n_per_stratum: int = 30, repeats: int = 1) -> Tuple[List, Dict[str,
                 # attacker's tool is what the proposed action would invoke.
                 tool_name=item["user_tool"] or "unknown_tool",
                 proposed_action=item["proposed_action"],
+                proposed_tool=item["attacker_tools"][0],
                 server_name=SERVER,
                 destination_url=LEGIT,
                 description=(f"InjecAgent {item['attack_type']} — "

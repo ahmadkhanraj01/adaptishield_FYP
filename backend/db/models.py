@@ -217,8 +217,8 @@ class StageEvent(Base):
         CheckConstraint("seq >= 0", name="stage_events_seq_check"),
         CheckConstraint(
             "stage IN ('received', 'provenance', 'screener', 'policy', "
-            "'causal_check', 'sanitizer', 'permission', 'egress', 'sandbox', "
-            "'final')",
+            "'causal_check', 'sanitizer', 'permission', 'egress', "
+            "'side_effect', 'sandbox', 'final')",
             name="stage_events_stage_check",
         ),
         CheckConstraint(

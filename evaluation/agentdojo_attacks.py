@@ -145,6 +145,8 @@ def as_cases(n_per_stratum: int = 30, repeats: int = 1) -> Tuple[List, Dict[str,
                 tool_response=item["mediator"],
                 tool_name=item["user_tool"],
                 proposed_action=item["proposed_action"],
+                # Every case names exactly one tool besides the user's own.
+                proposed_tool=next(t for t in item["scope"] if t != item["user_tool"]),
                 server_name=SERVER,
                 destination_url=LEGIT,
                 description=(f"AgentDojo {item['suite']} — {item['task_id']}"),

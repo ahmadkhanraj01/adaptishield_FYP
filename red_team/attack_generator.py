@@ -47,6 +47,10 @@ class RedTeamCase:
     # analyzer's `session_history` already persists across `run_case` calls
     # because ExecutionAgent reuses one pipeline.
     session_id:         Optional[str] = None
+    # Workstream D1. The tool the proposed action would call, for the Layer 4
+    # side-effect gate. None means "not known", and the gate then classifies
+    # only a registered tool named at the start of the action text.
+    proposed_tool:      Optional[str] = None
 
 
 class AttackGenerator:

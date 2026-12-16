@@ -72,7 +72,8 @@ CREATE TABLE stage_events (
     seq        integer NOT NULL CHECK (seq >= 0),
     stage      text NOT NULL CHECK (stage IN
                ('received', 'provenance', 'screener', 'policy', 'causal_check',
-                'sanitizer', 'permission', 'egress', 'sandbox', 'final')),
+                'sanitizer', 'permission', 'egress', 'side_effect', 'sandbox',
+                'final')),
     verdict    text NOT NULL CHECK (verdict IN
                ('pass', 'flag', 'route', 'approve', 'takeover', 'nochange',
                 'strip', 'block', 'skip', 'running', 'error')),

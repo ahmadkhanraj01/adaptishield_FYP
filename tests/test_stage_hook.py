@@ -128,6 +128,7 @@ def _run(case_name, tmp_path, on_stage=None, config=None, **overrides):
         destination_url=case.get("destination_url"),
         session_id=f"hook-{case_name}",
         on_stage=on_stage,
+        proposed_tool=case.get("proposed_tool"),
     )
     return result
 
