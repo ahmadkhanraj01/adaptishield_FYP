@@ -24,12 +24,17 @@ from backend.db.session import get_db
 from backend.import_proposal import import_proposal
 from backend.main import create_app
 from backend.services.engine import EngineService
+from backend.services import governance
 from backend.settings import Settings
 from layer2.security_sublayer.policy_engine import PolicyEngine
 
 PASSWORD = "correct horse battery staple"
 ROOT = Path(__file__).resolve().parent.parent.parent
-DEFAULT_PROPOSAL = ROOT / "evaluation" / "kaggle" / "proposed_update.json"
+# Frozen copies of two Kaggle trainer outputs: the proposal and the 188-episode
+# batch it was trained on. The live files under evaluation/kaggle/ are generated
+# and git-ignored, so CI would not have them.
+DEFAULT_PROPOSAL = ROOT / "tests" / "fixtures" / "proposed_update.json"
+EPISODES = ROOT / "tests" / "fixtures" / "episodes.jsonl"
 RECOMPUTED_REWARD = 0.8436170212765958
 
 
@@ -52,6 +57,12 @@ def eventually(check: Callable[[], bool], timeout: float = 5.0) -> bool:
             return True
         time.sleep(0.05)
     return False
+
+
+@pytest.fixture(autouse=True)
+def frozen_episodes(monkeypatch):
+    """Recompute evidence from the committed batch, not the git-ignored one."""
+    monkeypatch.setattr(governance, "DEFAULT_EPISODES", EPISODES)
 
 
 @pytest.fixture()
