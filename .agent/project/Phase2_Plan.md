@@ -1,6 +1,6 @@
 # Phase 2 execution plan: Defense Engine as a service
 
-**What this file is:** the step-by-step plan for Phase 2 (1 Nov to 31 Dec 2026), written so any agent or teammate can pick up the next milestone and execute it. The reasoning behind each decision is in `FYP/AdaptiShield_Phase2_Backend_Design.docx` (cited below as D§). The live checklist is [Phase.md](Phase.md), and the hard rules are in [Rules.md](Rules.md).
+**What this file is:** the step-by-step plan for Phase 2 (1 Nov to 31 Dec 2026), written so any agent or teammate can pick up the next milestone and execute it. The reasoning behind each decision is in `FYP/2_Design_Documents/AdaptiShield_Phase2_Backend_Design.docx` (cited below as D§). The live checklist is [Phase.md](Phase.md), and the hard rules are in [Rules.md](Rules.md).
 
 **Status (10 Dec 2026):** M1–M8 are complete. M9 runs locally and waits on a CI run. Start with the handover in §6 "Still to do". The suite is at **662 passed, 1 skipped**.
 
@@ -17,7 +17,7 @@ Turn the existing, tested Defense Engine into a **web service that every other m
 **Sources of truth** (read them before starting; this plan doesn't repeat them):
 - `.agent/project/Rules.md`: hard rules, especially §2 (engine), §3 (approvals), §4 (backend), §5 (untrusted text) and §7 (tests).
 - `backend/contracts/openapi.yaml`, `stage_event.schema.json` and `schema.sql`. Code must match these. If a contract has to change, change it first, and `tests/test_contracts.py` must still pass.
-- `FYP/AdaptiShield_Phase2_Backend_Design.docx`: the reasoning behind each decision. Section numbers below (D§5.1 and so on) point into it.
+- `FYP/2_Design_Documents/AdaptiShield_Phase2_Backend_Design.docx`: the reasoning behind each decision. Section numbers below (D§5.1 and so on) point into it.
 
 ## 1. Ground rules for every agent
 
@@ -367,5 +367,5 @@ No Phase 2 route is a placeholder any more. **Nothing from M1–M9 is committed 
 - **No Admin exists yet.** `create_admin` asks for a password, so the user runs it: `docker compose exec backend python -m backend.create_admin --name Admin --email <email>`.
 - Left for M9: push so CI runs (ask the user first), then tick 2.4 in `Phase.md`.
 
-**M10: exit checks 1–3 pass and the docs are updated (10 Dec 2026).** The results are in `FYP/Phase2_Exit_Demo.md`. Check 4 (CI) needs a push, after which Phase 2 is ticked ✅ in `Phase.md`. The local database now also holds two throwaway accounts used for the checks, `exitcheck-tester@example.com` (Tester) and `exitcheck-admin@example.com` (Admin), plus the user's real Admin. Delete the throwaway accounts when they're no longer needed.
+**M10: exit checks 1–3 pass and the docs are updated (10 Dec 2026).** The results are in `FYP/5_Progress_and_Feedback/Phase2_Exit_Demo.md`. Check 4 (CI) needs a push, after which Phase 2 is ticked ✅ in `Phase.md`. The local database now also holds two throwaway accounts used for the checks, `exitcheck-tester@example.com` (Tester) and `exitcheck-admin@example.com` (Admin), plus the user's real Admin. Delete the throwaway accounts when they're no longer needed.
 

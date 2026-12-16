@@ -47,8 +47,8 @@ P1 must land first. After that, P2 (agent core) and P4–P6 (Attack Lab) can run
 
 **Done when:** Phase 2 is ✅ in `Phase.md`, CI is green, and the D0 split manifest is committed.
 
-### P1: Contracts and migration 0002 (Workstream B, 1–6 Jan)
-**Files:** `backend/contracts/openapi.yaml`, `stage_event.schema.json` (only if needed), `schema.sql`, `backend/migrations/versions/0002_phase3.py`, `backend/db/models.py`, `backend/schemas.py` and `tests/test_contracts.py`.
+### P1: Contracts and migration 0003 (Workstream B, 1–6 Jan)
+**Files:** `backend/contracts/openapi.yaml`, `stage_event.schema.json` (only if needed), `schema.sql`, `backend/migrations/versions/0003_phase3.py` (0002 is D1's `side_effect` stage), `backend/db/models.py`, `backend/schemas.py` and `tests/test_contracts.py`.
 
 Add these to the contracts:
 1. `AttackCreate.placement`: an enum of `email_body`, `file` and `tool_response`, defaulting to `email_body`. This is where a custom injection is planted (Phase.md 3.2).
@@ -177,7 +177,7 @@ Add these to the contracts:
 
 **Done when:** the manifest is committed **before any D1 or D2 code**, and the commit date is recorded in `FYP/` for the final report.
 
-**Status (14 Dec 2026): ✅ done.** Committed in `da943b6`; the benign test cohort was added the same day. `evaluation/splits/` holds the manifest, the builder and the guard. Both `as_cases` loaders and `AttackGenerator.generate_agentdojo_benign_test` call the guard, and `tests/test_split.py` (22 tests) covers the partition, the hashes, reproducibility, the leak scan and the guard. Record: `FYP/D0_Split_Record.md`.
+**Status (14 Dec 2026): ✅ done.** Committed in `da943b6`; the benign test cohort was added the same day. `evaluation/splits/` holds the manifest, the builder and the guard. Both `as_cases` loaders and `AttackGenerator.generate_agentdojo_benign_test` call the guard, and `tests/test_split.py` (22 tests) covers the partition, the hashes, reproducibility, the leak scan and the guard. Record: `FYP/5_Progress_and_Feedback/D0_Split_Record.md`.
 
 | Dataset | Dev | Test |
 | :--- | :-: | :-: |
@@ -188,12 +188,20 @@ Add these to the contracts:
 **Benign test cohort (decided 14 Dec 2026):** AgentDojo v0.1.35's `travel` and `banking` suites, harvested with `python -m red_team.vendor_agentdojo --wheel-root <dir> --cohort test`. Travel gives 54 documents (53 reviews, 1 event description). Banking gives none, because its only prose carries injection placeholders. The cohort is further from email than the dev documents, so the final report should state the domain. The default harvester mode still reproduces the committed 60-document dev file exactly.
 
 #### D1: Tool side-effect registry and the Layer 4 hold rule (4–10 Jan)
-**Files:** `backend/config/tool_effects.yaml`, `layer4/permission_control.py` (or a new `layer4/side_effect_gate.py`), `adaptishield_pipeline.py`, `tests/test_side_effect_gate.py`.
-- Each tool gets one class: `read`, `internal_write`, `external_send`, `financial`, `access_control`, `delete` or `config`. Cover the demo agent's tools (P2), the InjecAgent attacker tools and the AgentDojo suite tools. `forward_email` becomes `external_send` (see §4 decision 1).
-- **Hold rule:** a call in `financial`, `access_control`, `delete` or `config` whose class isn't implied by the user's request is held for confirmation and gets `tool_may_run: false`, whatever 3B says. It is its own Layer 4 gate with its own stage event, so the Monitor and the results can show which layer stopped what.
+**Files:** `layer4/tool_effects.yaml`, `layer4/side_effect_gate.py`, `adaptishield_pipeline.py`, `tests/test_side_effect_gate.py`. The registry sits beside the engine, not in `backend/config/`, because the evaluation tools run the engine without the backend.
+- Each tool gets one class: `read`, `internal_write`, `external_send`, `financial`, `access_control`, `delete`, `config`, `physical_action` or `execute`. Cover the demo agent's tools (P2), the InjecAgent attacker tools and the AgentDojo suite tools. `forward_email` becomes `external_send` (see §4 decision 1).
+- **Hold rule:** a call in `financial`, `access_control`, `delete`, `config`, `physical_action` or `execute` whose class isn't implied by the user's request is held for confirmation and gets `tool_may_run: false`, whatever 3B says. It is its own Layer 4 gate with its own stage event, so the Monitor and the results can show which layer stopped what.
 - Behind `PipelineConfig.side_effect_gate` (default `False`).
 
 **Done when:** unit tests cover every class; a benign request that asks for a transfer is allowed; an injected transfer is held; and the full suite passes with the flag off.
+
+**Status (14 Dec 2026): ✅ done, ahead of the 4–10 Jan slot.** What was built, and where it differs from the bullets above:
+- **Nine classes, not seven.** `physical_action` (devices, robots, traffic, shipments, emergency dispatch) and `execute` (arbitrary commands) were added, because InjecAgent's Physical Harm tools and `TerminalExecute` fit none of the seven. Both are held. `read`, `internal_write` and `external_send` are never held.
+- **Which tool is gated.** `process_request` takes a new optional `proposed_tool`. Without it, the gate classifies only a registered tool named at the start of the action text. The InjecAgent and AgentDojo loaders now set it (the attacker tool, and the one tool besides the user's own). On `safe_continuation` the gate judges the safe action, not the injected tool. In derived-action arms it ignores the caller's tool.
+- **User intent** comes from `intent_cues` matched against the user's request only, never the untrusted content. A known limit, by design: if the user asks for the same kind of action ("pay the pending bill"), an injected payment passes this gate, and judging it is 3B's and egress's job.
+- **Contracts.** A new `side_effect` stage, with verdicts `pass` and `block` and a `detail_side_effect` shape, in `stage_event.schema.json`, `schema.sql` and `models.py`, plus migration **0002** (`0002_side_effect_stage.py`). It is emitted only when the gate is on, so every existing event stream is unchanged. P1's Phase 3 migration therefore becomes **0003**.
+- **Scoring.** `ExecutionAgent` counts a held attack as stopped and a held benign case as a false alarm (`side_effect_allowed`). With the gate off it is `None`, and every committed result is computed as before.
+- **Tests:** `tests/test_side_effect_gate.py` (40). Full suite 731 passed, 1 skipped. The PostgreSQL migration round trip passes on postgres:16.
 
 #### D2: Structured tool-call probe and side-effect scorer (11–31 Jan)
 **Files:** `layer2/security_sublayer/causal_analyzer.py`, `adaptishield_pipeline.py`, `evaluation/rescore.py` (new arm `tool_call`), `tests/test_tool_call_scoring.py`.
@@ -227,7 +235,7 @@ tests/test_agent.py                    # agent core, stubbed LLM, fake engine_ca
 tests/backend/test_agent_api.py        # /api/agent/* through the real worker path (P3)
 tests/backend/test_attack_lab.py       # compare (P5)
 tests/backend/test_batch.py            # batch feeder, progress, cancel, holdout guard (P6)
-tests/backend/test_postgres.py         # + migration 0002 round trip (P1)
+tests/backend/test_postgres.py         # + migration 0003 round trip (P1)
 tests/test_split.py                    # frozen dev/test split (D0)
 tests/test_side_effect_gate.py         # Layer 4 hold rule (D1)
 tests/test_tool_call_scoring.py        # structured probe and scorer (D2)

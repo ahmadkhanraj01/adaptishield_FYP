@@ -129,7 +129,7 @@ Layer 4 (permission scope → egress allowlist → optional Docker sandbox) → 
 ## Current state (as of the last handoff)
 
 - 662 tests passing (1 skipped without PostgreSQL); engine, Layer 5 and the Phase 2 backend built;
-  Phase 2 exit demo checks 1–3 pass (`FYP/Phase2_Exit_Demo.md`), CI pending a push. Next: Phase 3
+  Phase 2 exit demo checks 1–3 pass (`FYP/5_Progress_and_Feedback/Phase2_Exit_Demo.md`), CI pending a push. Next: Phase 3
   (`.agent/project/Phase3_Plan.md`). Paper and write-up drafted in `.agent/research/`.
 - Headline numbers: in-corpus detection 116/120 = 96.7% [91.7%, 98.7%]; external FPR
   3.3% [0.9%, 11.4%] (AgentDojo benign n=60); InjecAgent reported **per stratum, never

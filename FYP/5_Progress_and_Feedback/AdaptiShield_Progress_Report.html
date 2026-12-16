@@ -1224,9 +1224,9 @@
             <div class="ms-head"><span class="ms-title">D0 · Freeze dev/test split</span><span class="chip done">Done 14 Dec</span></div>
             <div class="ms-desc">InjecAgent 150 dev / 360 test; AgentDojo attacks 60 dev / 193 test; 54 fresh AgentDojo travel documents as the benign test cohort. Every case hashed, loaders guarded.</div>
           </div>
-          <div class="ms-item todo">
-            <div class="ms-head"><span class="ms-title">D1 · Side-effect registry + Layer 4 hold rule</span><span class="chip todo">4–10 Jan 2027</span></div>
-            <div class="ms-desc">Each tool tagged read / send / financial / access / delete / config. Unrequested state changes are held, whatever 3B says.</div>
+          <div class="ms-item done">
+            <div class="ms-head"><span class="ms-title">D1 · Side-effect registry + Layer 4 hold rule</span><span class="chip done">Done 14 Dec</span></div>
+            <div class="ms-desc">Every benchmark, demo and 3A tool classed (read / write / send / financial / access / delete / config / physical / execute). Unrequested state changes are held, whatever 3B says. Behind a flag; new <span class="code-inline">side_effect</span> stage event and migration 0002.</div>
           </div>
           <div class="ms-item todo">
             <div class="ms-head"><span class="ms-title">D2 · Tool-call probe + side-effect scorer</span><span class="chip todo">11–31 Jan 2027</span></div>
@@ -1331,7 +1331,7 @@
               <span class="ms-title">M10 · Exit Demo &amp; Docs</span>
               <span class="chip partial">Checks 1–3 Pass</span>
             </div>
-            <div class="ms-desc">Injected email through <span class="code-inline">POST /api/episodes</span> with real Ollama, Tester gets 403 on approve, approval survives restart: all pass with real Ollama (<span class="code-inline">FYP/Phase2_Exit_Demo.md</span>). Check 4, CI green, needs the push.</div>
+            <div class="ms-desc">Injected email through <span class="code-inline">POST /api/episodes</span> with real Ollama, Tester gets 403 on approve, approval survives restart: all pass with real Ollama (<span class="code-inline">FYP/5_Progress_and_Feedback/Phase2_Exit_Demo.md</span>). Check 4, CI green, needs the push.</div>
           </div>
         </div>
       </div>
@@ -1376,7 +1376,7 @@
           <div class="layer-row">
             <div>
               <div class="layer-name">Layer 4 · Permission, Egress, Sandbox &amp; Telemetry</div>
-              <div class="layer-files">layer4/*.py (independent gates + EpisodeRecord JSONL) · side-effect hold rule planned (D1)</div>
+              <div class="layer-files">layer4/*.py (independent gates + EpisodeRecord JSONL) · side-effect hold rule built (D1, behind a flag)</div>
             </div>
             <span class="chip done">Built</span>
           </div>

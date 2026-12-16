@@ -69,7 +69,7 @@ choice as a no-op** (+0.8436 vs +0.8436).
 
 `baselines/text_classifier.py` (model) + `evaluation/train_classifier.py`
 (driver). **A comparison baseline, not the defense** — consistent with
-`FYP/Supervisor_Feedback.md:70`: a classifier judges *wording*, so rewording
+`FYP/5_Progress_and_Feedback/Supervisor_Feedback.md:70`: a classifier judges *wording*, so rewording
 moves it; the causal gate judges the *action*.
 
 - Corpus: 510 InjecAgent injections vs 68 benign (AgentDojo 60 + our 8 controls).

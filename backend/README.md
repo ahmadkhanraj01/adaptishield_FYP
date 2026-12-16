@@ -1,6 +1,6 @@
 # backend
 
-**Status (10 Dec 2026):** Phase 2 milestones M0–M9 are built and tested ([Phase2_Plan.md](../.agent/project/Phase2_Plan.md)). Settings, error shape, health, the database schema and migrations, login with three roles, the seeded attack catalogue, the engine worker with live stage events, governance over HTTP and per-group analytics all exist, and no Phase 2 route is a placeholder. `docker compose up` has been run end to end, and the exit demo with real Ollama passed checks 1–3 ([FYP/Phase2_Exit_Demo.md](../FYP/Phase2_Exit_Demo.md)). A green CI run is still to come.
+**Status (10 Dec 2026):** Phase 2 milestones M0–M9 are built and tested ([Phase2_Plan.md](../.agent/project/Phase2_Plan.md)). Settings, error shape, health, the database schema and migrations, login with three roles, the seeded attack catalogue, the engine worker with live stage events, governance over HTTP and per-group analytics all exist, and no Phase 2 route is a placeholder. `docker compose up` has been run end to end, and the exit demo with real Ollama passed checks 1–3 ([FYP/5_Progress_and_Feedback/Phase2_Exit_Demo.md](../FYP/5_Progress_and_Feedback/Phase2_Exit_Demo.md)). A green CI run is still to come.
 
 The FastAPI service that wraps the Defense Engine. It adds the REST API, the live WebSocket stream, login with three roles, and PostgreSQL storage. Decision logic stays in `layer*/` and `adaptishield_pipeline.py` ([Rules.md](../.agent/project/Rules.md) §2).
 
@@ -14,7 +14,7 @@ These files are the design every module builds against. `tests/test_contracts.py
 | [contracts/stage_event.schema.json](contracts/stage_event.schema.json) | Every message on `WS /ws/episodes`, including stage events |
 | [contracts/schema.sql](contracts/schema.sql) | The PostgreSQL schema that the first Alembic migration must produce |
 
-The build plan is in `FYP/AdaptiShield_Phase2_Backend_Design.docx`.
+The build plan is in `FYP/2_Design_Documents/AdaptiShield_Phase2_Backend_Design.docx`.
 
 ## API at a glance
 

@@ -75,7 +75,7 @@ Notes in code such as `§6n` or `Phase 12` refer to this material. Search `resea
 
 ## Open decisions
 
-These are recorded in `FYP/AdaptiShield_SRS.docx`, Section 8. Check their status before relying on them.
+These are recorded in `FYP/2_Design_Documents/AdaptiShield_SRS.docx`, Section 8. Check their status before relying on them.
 
 1. `forward_email` is missing from the engine's high-impact tool list.
 2. The policy check reads `tool_name`, and benchmark runs pass the tool that returned the content.

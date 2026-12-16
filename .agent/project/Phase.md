@@ -1,6 +1,6 @@
 # AdaptiShield — Phases & Progress
 
-**What this file is:** the FYP build plan: what each phase delivers, when, and who checks it off. Dates follow the Gantt chart in [`FYP/gantt_chart.png`](../../FYP/gantt_chart.png). For the structure being built see [Architecture.md](Architecture.md); for the rules every phase must respect see [Rules.md](Rules.md).
+**What this file is:** the FYP build plan: what each phase delivers, when, and who checks it off. Dates follow the Gantt chart in [`FYP/1_Proposal/gantt_chart.png`](../../FYP/1_Proposal/gantt_chart.png). For the structure being built see [Architecture.md](Architecture.md); for the rules every phase must respect see [Rules.md](Rules.md).
 
 **Legend:** ✅ done · 🟡 in progress · ⬜ not started
 
@@ -28,6 +28,8 @@ Phase 5                                                    ████
 Phase 6                                                        ███
 ```
 
+**Status at the first progress presentation (21 Dec 2026):** about 40% complete by planned days. Phases 0–2 are 105 of 259 planned days (Phase 1, 44 days, and Phase 2, 61 days). No phase date has moved.
+
 **Starting point.** The Defense Engine's detection core already exists and is tested: `layer0`–`layer5`, `adaptishield_pipeline.py` and a passing test suite. The FYP work turns it into a complete system: a service, a demo agent, an attack lab, a React web app, a database and a deployment. The engine's decision logic is reused, not rewritten.
 
 ---
@@ -36,10 +38,10 @@ Phase 6                                                        ███
 
 **Goal:** get the project approved and presented.
 
-- [x] FYP proposal written and submitted (`FYP/AdaptiShield_FYP_Proposal_BSCS2.pdf`)
-- [x] Gantt chart (`FYP/gantt_chart.png`)
-- [x] Supervisor's four points prepared: dataset, research questions, literature review, dataset feasibility (`FYP/Supervisor_Feedback.md`)
-- [x] First presentation slides and speaker notes (`FYP/AdaptiShield_FirstPresentation.pptx`, `FYP/Presentation_Notes.md`)
+- [x] FYP proposal written and submitted (`FYP/1_Proposal/AdaptiShield_FYP_Proposal_BSCS2.pdf`)
+- [x] Gantt chart (`FYP/1_Proposal/gantt_chart.png`)
+- [x] Supervisor's four points prepared: dataset, research questions, literature review, dataset feasibility (`FYP/5_Progress_and_Feedback/Supervisor_Feedback.md`)
+- [x] First presentation slides and speaker notes (`FYP/4_Presentations/1_Proposal_28Sep2026/AdaptiShield_FirstPresentation.pptx`, `FYP/4_Presentations/1_Proposal_28Sep2026/Presentation_Notes.md`)
 - [x] First presentation delivered (**Mon 28 Sep 2026, 9:00 a.m., Chairman's office**)
 - [x] Phase closed by the team on 4 Nov 2026. No written panel feedback is recorded in `FYP/`; add it there if any changes this plan
 
@@ -50,13 +52,13 @@ Phase 6                                                        ███
 **18 Sep – 31 Oct 2026.** **Goal:** freeze *what* is being built before building it.
 
 ### 1.1 Requirements
-- [x] Software Requirements Specification (SRS): functional and non-functional requirements for all 5 modules (`FYP/AdaptiShield_SRS.docx`)
+- [x] Software Requirements Specification (SRS): functional and non-functional requirements for all 5 modules (`FYP/2_Design_Documents/AdaptiShield_SRS.docx`)
 - [x] User roles: **Tester** (Attack Lab), **Analyst** (Monitor, Analytics), **Admin** (approvals)
 - [x] Use-case diagram and main use cases (run attack, watch live verdicts, approve proposal, view analytics, replay episode)
 - [x] Acceptance criteria per module
 
 ### 1.2 System design
-- [x] High-level architecture diagram updated for the 5 modules (`design/diagrams/architecture.png`, `FYP/AdaptiShield_System_Design.docx`)
+- [x] High-level architecture diagram updated for the 5 modules (`design/diagrams/architecture.png`, `FYP/2_Design_Documents/AdaptiShield_System_Design.docx`)
 - [x] Sequence diagram: one injected email from agent → engine → tools → dashboard (`design/diagrams/sequence.png`)
 - [x] **REST API contract** (OpenAPI draft) for every endpoint in [Architecture.md](Architecture.md) §6 (`backend/contracts/openapi.yaml`)
 - [x] **WebSocket event schema** for per-stage verdicts (`backend/contracts/stage_event.schema.json`)
@@ -71,7 +73,7 @@ Phase 6                                                        ███
 - [x] GitHub Actions CI running `pytest` on every push (`.github/workflows/ci.yml`; first run passed on 4 Nov 2026)
 - [ ] Task split among the three team members. Suggested workstreams are in the Phase 2 design document
 
-**Deliverable:** SRS + design document, reviewed by the supervisor. Both are written and waiting for review (`FYP/AdaptiShield_SRS.docx`, `FYP/AdaptiShield_System_Design.docx`).
+**Deliverable:** SRS + design document, reviewed by the supervisor. Both are written and waiting for review (`FYP/2_Design_Documents/AdaptiShield_SRS.docx`, `FYP/2_Design_Documents/AdaptiShield_System_Design.docx`).
 
 ---
 
@@ -111,7 +113,13 @@ Phase 6                                                        ███
 
 **Deliverable:** `docker compose up` starts the backend; a request through `/api/episodes` returns a verdict and streams stage events over the WebSocket.
 
-**Exit demo (10 Dec 2026):** checks 1–3 pass with real Ollama ([`FYP/Phase2_Exit_Demo.md`](../../FYP/Phase2_Exit_Demo.md)). Check 4, a green CI run, needs the work committed and pushed. Tick Phase 2 ✅ after that.
+### 2.6 First progress presentation (Mon 21 Dec 2026)
+The panel accepted the proposal. It asked for a detailed literature review showing how AdaptiShield is novel or different from proposal references [9], [13], [14], [15], [18], [19] and [20]. Record: [`FYP/4_Presentations/2_Progress_21Dec2026/Progress_Review_1_Feedback.md`](../../FYP/4_Presentations/2_Progress_21Dec2026/Progress_Review_1_Feedback.md).
+- [x] Section 7 of `FYP/3_Literature_Review/AdaptiShield_Literature_Review.docx` compares AdaptiShield with each of the seven works (16 Dec 2026)
+- [ ] Team review of Section 7
+- [ ] Progress presentation delivered on 21 Dec: progress so far, next-semester plan, and progress on the committee's recommendations (`FYP/4_Presentations/2_Progress_21Dec2026/AdaptiShield_ProgressPresentation(21 dec).pptx`)
+
+**Exit demo (10 Dec 2026):** checks 1–3 pass with real Ollama ([`FYP/5_Progress_and_Feedback/Phase2_Exit_Demo.md`](../../FYP/5_Progress_and_Feedback/Phase2_Exit_Demo.md)). Check 4, a green CI run, needs the work committed and pushed. Tick Phase 2 ✅ after that.
 
 ---
 
@@ -144,7 +152,7 @@ Phase 6                                                        ███
 ### 3.4 Detection accuracy: tool-call scoring (Workstream D, parallel)
 Why and how: [Phase3_Plan.md](Phase3_Plan.md) §2, Workstream D. This stays within the proposal's method and moves no Gantt date.
 - [x] D0: dev/test split frozen (`evaluation/splits/`, commit `da943b6`, 14 Dec 2026), with a 54-document benign test cohort from AgentDojo travel
-- [ ] D1: tool side-effect registry, plus a Layer 4 hold for unrequested money, access, delete and config actions
+- [x] D1: tool side-effect registry (`layer4/tool_effects.yaml`), plus a Layer 4 hold for unrequested money, access, delete, settings, physical and code-execution actions, behind `PipelineConfig.side_effect_gate` (14 Dec 2026)
 - [ ] D2: 3B asks for a structured tool call and scores it by side effect, plus the decision-change rule. Dev corpus re-recorded
 - [ ] D3: go / no-go on the dev split (no-target ≥ 80%, false alarms ≤ 5%), recorded in `FYP/`
 - [ ] D4: stage-event contract shows the tool call and its class, plus a no-target demo scenario
